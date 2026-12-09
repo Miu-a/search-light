@@ -1,6 +1,8 @@
+GNOME_TARGET ?= 51
+
 all: build install lint
 
-.PHONY: build install
+.PHONY: build install check lint-image lint check-metadata
 
 build:
 	glib-compile-schemas --strict --targetdir=schemas/ schemas
@@ -38,39 +40,6 @@ install-zip: publish
 	mkdir -p ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com/
 	unzip -q search-light@icedman.github.com.zip -d ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com/
 
-g44: build
-	rm -rf ./build
-	mkdir -p ./build
-	mkdir -p ./build/apps
-	mkdir -p ./build/preferences
-	python3 ./transpile.py
-	rm -rf ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com/
-	mkdir -p ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com/
-	cp -R ./schemas ./build
-	cp -R ./ui ./build
-	cp ./apps/*.desktop ./build/apps
-	# cp ./effects/*.glsl ./build/effects
-	cp ./LICENSE* ./build
-	cp ./CHANGELOG* ./build
-	cp ./README* ./build
-	cp ./stylesheet.css ./build
-	cp -r ./build/* ~/.local/share/gnome-shell/extensions/search-light@icedman.github.com/
-
-publish-g44: g44
-	echo "publishing..."
-	cd build ; \
-	zip -qr ../search-light@icedman.github.com.zip .
-
-test-prefs-g44: g44
-	gnome-extensions prefs search-light@icedman.github.com
-
-test-shell-g44: g44
-	env GNOME_SHELL_SLOWDOWN_FACTOR=2 \
-		MUTTER_DEBUG_DUMMY_MODE_SPECS=1200x800 \
-	 	MUTTER_DEBUG_DUMMY_MONITOR_SCALES=1 \
-		dbus-run-session -- gnome-shell --devkit --wayland
-	rm /run/user/1000/gnome-shell-disable-extensions
-
 test-prefs:
 	gnome-extensions prefs search-light@icedman.github.com
 
@@ -81,8 +50,20 @@ test-shell: install
 		dbus-run-session -- gnome-shell --devkit --wayland
 	rm /run/user/1000/gnome-shell-disable-extensions
 
-lint:
-	eslint ./
+LINT_IMAGE = localhost/search-light-lint
+LINT_RUN = podman run --rm --network=none --read-only --cap-drop=all \
+	--security-opt=no-new-privileges -v "$(CURDIR)":/lint/src:ro,z $(LINT_IMAGE)
+
+check: lint check-metadata
+
+lint-image:
+	podman build -q -t $(LINT_IMAGE) -f lint/Containerfile .
+
+lint: lint-image
+	$(LINT_RUN) /lint/node_modules/.bin/eslint .
+
+check-metadata: lint-image
+	$(LINT_RUN) node lint/check-metadata.mjs metadata.json $(GNOME_TARGET)
 
 xml-lint:
 	cd ui ; \
