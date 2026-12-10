@@ -18,8 +18,6 @@
  */
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -39,10 +37,7 @@ import { BlurEffect } from './effects/blur_effect.js';
 import { schemaId, SettingsKeys } from './preferences/keys.js';
 import { KeyboardShortcuts } from './keybinding.js';
 
-import {
-  Extension,
-  gettext as _,
-} from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 var SearchLight = GObject.registerClass(
   {},
@@ -169,9 +164,9 @@ export default class SearchLightExt extends Extension {
     this._animationSpeed = this._settings.get_double('animation-speed');
 
     Main.overview.connectObject(
-      'overview-showing',
+      'showing',
       this._onOverviewShowing.bind(this),
-      'overview-hidden',
+      'hidden',
       this._onOverviewHidden.bind(this),
       this,
     );
@@ -184,7 +179,7 @@ export default class SearchLightExt extends Extension {
 
     global.display.connectObject(
       'window-created',
-      (display, win) => {
+      () => {
         if (this._visible) {
           this.mainContainer.opacity = 0;
         }
@@ -197,10 +192,6 @@ export default class SearchLightExt extends Extension {
     }, 500);
 
     Main.overview.searchLight = this;
-
-    let appInfo = Gio.DesktopAppInfo.new_from_filename(
-      `${this.path}/apps/org.gnome.Calculator.desktop`,
-    );
 
     let _providers = [];
 
@@ -221,6 +212,17 @@ export default class SearchLightExt extends Extension {
   }
 
   disable() {
+    this._remove_events();
+    this._release_ui();
+    this._visible = false;
+
+    Main.overview.disconnectObject(this);
+    Shell.AppSystem.get_default().disconnectObject(this);
+    global.display.disconnectObject(this);
+    if (Main.overview.searchLight === this) {
+      delete Main.overview.searchLight;
+    }
+
     this._hiTimer?.shutdown();
     this._loTimer?.shutdown();
     this._hiTimer = null;
@@ -240,7 +242,7 @@ export default class SearchLightExt extends Extension {
     this._settingsKeys.disconnectSettings();
     this._settings = null;
 
-    this._desktopSettings.disconnectObject();
+    this._desktopSettings.disconnectObject(this);
     this._desktopSettings = null;
 
     if (this.accel) {
@@ -265,7 +267,10 @@ export default class SearchLightExt extends Extension {
     }
 
     Main.layoutManager.removeChrome(this.mainContainer);
+    this.mainContainer.destroy();
     this.mainContainer = null;
+    this.container = null;
+    this.windowEffect = null;
   }
 
   _createIndicator() {
@@ -300,7 +305,7 @@ export default class SearchLightExt extends Extension {
           name: 'color',
           color: this.window_effect_color,
         });
-        effect.preload(this.path);
+        effect.preload();
         break;
       }
       case 2: {
@@ -308,7 +313,7 @@ export default class SearchLightExt extends Extension {
           name: 'color',
           color: this.window_effect_color,
         });
-        effect.preload(this.path);
+        effect.preload();
         break;
       }
       case 3: {
@@ -316,7 +321,7 @@ export default class SearchLightExt extends Extension {
           name: 'color',
           color: this.window_effect_color,
         });
-        effect.preload(this.path);
+        effect.preload();
         break;
       }
     }
@@ -352,7 +357,7 @@ export default class SearchLightExt extends Extension {
     this.windowEffect = effect;
   }
 
-  _updatePanelIcon(disable) {}
+  _updatePanelIcon() {}
 
   _updateProviders() {
     this._removeProviders();
@@ -438,6 +443,7 @@ export default class SearchLightExt extends Extension {
 
   show() {
     if (Main.overview.visible) return;
+    this._hiding = false;
 
     if (this._animSeq) {
       this._hiTimer.cancel(this._animSeq);
@@ -492,10 +498,11 @@ export default class SearchLightExt extends Extension {
       return;
     }
 
-    this._release_ui();
     this._remove_events();
+    this._release_ui();
 
     if (this._useAnimations) {
+      this._hiding = true;
       this.mainContainer.ease({
         opacity: 0,
         scale_x: 0.9,
@@ -504,7 +511,9 @@ export default class SearchLightExt extends Extension {
         translation_y: (this.height * 0.1) / 2,
         duration: this._animationSpeed,
         mode: Clutter.AnimationMode.EASE_OUT,
-        onComplete: () => {
+        onStopped: () => {
+          if (!this._hiding) return;
+          this._hiding = false;
           this._visible = false;
           this.mainContainer.hide();
           global.compositor.enable_unredirect();
@@ -555,14 +564,6 @@ export default class SearchLightExt extends Extension {
       400 + ((this.sh * this.scaleFactor) / 2) * (this.scale_height || 0);
 
     // initial height
-    let font_size = 14;
-    if (this.font_size) {
-      font_size = this.font_size_options[this.font_size];
-    }
-    if (this.entry_font_size) {
-      font_size = this.entry_font_size_options[this.entry_font_size];
-    }
-
     // let padding = {
     //   14: 14 * 2.5,
     //   16: 16 * 2.4,
@@ -610,7 +611,7 @@ export default class SearchLightExt extends Extension {
     let shortcut = '';
     try {
       shortcut = (this.shortcut_search || []).join('');
-    } catch (err) {
+    } catch {
       //
     }
     if (shortcut == '') {
@@ -628,7 +629,7 @@ export default class SearchLightExt extends Extension {
     let shortcut = '';
     try {
       shortcut = (this.secondary_shortcut_search || []).join('');
-    } catch (err) {
+    } catch {
       //
     }
     if (shortcut == '') {
@@ -792,7 +793,7 @@ export default class SearchLightExt extends Extension {
     }
   }
 
-  _updateCss(disable) {
+  _updateCss() {
     let bg = this.background_color || [0, 0, 0, 0.5];
     if (this.text_color && this.text_color[3] > 0) {
       this.container.remove_style_class_name('light');
@@ -922,12 +923,13 @@ export default class SearchLightExt extends Extension {
   }
 
   _add_events() {
+    this._uiEvents ??= {};
     global.stage.connectObject(
       'notify::key-focus',
       this._onKeyFocusChanged.bind(this),
       'key-press-event',
       this._onKeyPressed.bind(this),
-      this,
+      this._uiEvents,
     );
 
     global.display.connectObject(
@@ -935,15 +937,22 @@ export default class SearchLightExt extends Extension {
       this._onFocusWindow.bind(this),
       'in-fullscreen-changed',
       this._onFullScreen.bind(this),
-      this,
+      this._uiEvents,
+    );
+
+    this._entryParent?.connectObject(
+      'destroy',
+      () => this._remove_events(),
+      this._uiEvents,
     );
   }
 
   _remove_events() {
-    global.display.disconnectObject(this);
-    global.stage.disconnectObject(this);
-    Main.overview.disconnectObject(this);
-    Shell.AppSystem.get_default().disconnectObject(this);
+    if (!this._uiEvents) return;
+    global.display.disconnectObject(this._uiEvents);
+    global.stage.disconnectObject(this._uiEvents);
+    this._entryParent?.disconnectObject(this._uiEvents);
+    this._uiEvents = null;
   }
 
   _onOverviewShowing() {
@@ -990,9 +999,9 @@ export default class SearchLightExt extends Extension {
     }
   }
 
-  _onFocusWindow(w, e) {}
+  _onFocusWindow() {}
 
-  _onKeyFocusChanged(previous) {
+  _onKeyFocusChanged() {
     if (!this._entry) return;
     let focus = global.stage.get_key_focus();
     let appearFocused =

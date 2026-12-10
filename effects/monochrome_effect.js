@@ -3,25 +3,8 @@
 
 'use strict';
 
-import Shell from 'gi://Shell';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
-import Clutter from 'gi://Clutter';
-
-const getMonochromeShaderSource = (extensionDir) => {
-  const SHADER_PATH = GLib.build_filenamev([
-    extensionDir,
-    'effects',
-    'monochrome_effect.glsl',
-  ]);
-
-  try {
-    return Shell.get_file_contents_utf8_sync(SHADER_PATH);
-  } catch (e) {
-    console.log(`[d2dl] error loading shader from ${SHADER_PATH}: ${e}`);
-    return null;
-  }
-};
+import { ShaderEffect } from './shader_effect.js';
 
 /// New Clutter Shader Effect that simply mixes a color in, the class applies
 /// the GLSL shader programmed into vfunc_get_static_shader_source and applies
@@ -34,7 +17,9 @@ const getMonochromeShaderSource = (extensionDir) => {
 /// https://gjs-docs.gnome.org/clutter10~10_api/clutter.shadereffect
 export const MonochromeEffect = GObject.registerClass(
   {},
-  class SearchLightMonochromeEffect extends Clutter.ShaderEffect {
+  class SearchLightMonochromeEffect extends ShaderEffect {
+    static shaderFile = 'monochrome_effect.glsl';
+
     _init(params) {
       this._red = null;
       this._green = null;
@@ -54,11 +39,8 @@ export const MonochromeEffect = GObject.registerClass(
       if (_color) this.color = _color;
     }
 
-    preload(path) {
-      // set shader source
-      this._source = getMonochromeShaderSource(path);
-      if (this._source) this.set_shader_source(this._source);
-
+    preload() {
+      this.loadShader();
       this.update_enabled();
     }
 
