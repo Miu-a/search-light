@@ -2,7 +2,7 @@ GNOME_TARGET ?= 51
 
 all: build install lint
 
-.PHONY: build install check lint-image lint check-metadata smoke-image smoke
+.PHONY: build install test check lint-image lint check-metadata smoke-image smoke
 
 build:
 	glib-compile-schemas --strict --targetdir=schemas/ schemas
@@ -54,6 +54,8 @@ LINT_IMAGE = localhost/search-light-lint
 LINT_RUN = podman run --rm --network=none --read-only --cap-drop=all \
 	--security-opt=no-new-privileges -v "$(CURDIR)":/lint/src:ro,z $(LINT_IMAGE)
 
+test: check smoke
+
 check: lint check-metadata
 
 lint-image:
@@ -78,7 +80,7 @@ smoke: smoke-image
 		echo "== $$s"; \
 		podman run --rm --network=none --cap-drop=all --security-opt=no-new-privileges \
 			-e SMOKE_SHOTS=$(SHOTS) \
-			--userns=keep-id -v "$(CURDIR)":/src:ro,z -v "$(CURDIR)/smoke/out":/out:z \
+			--userns=keep-id:uid=1000,gid=1000 -v "$(CURDIR)":/src:ro,z -v "$(CURDIR)/smoke/out":/out:z \
 			$(SMOKE_IMAGE) sh /src/smoke/run.sh $$s; \
 	done
 

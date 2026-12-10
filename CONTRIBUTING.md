@@ -2,6 +2,10 @@ https://developer.gnome.org/documentation/tutorials/search-provider.html
 
 ## Checks
 
+`make test` runs `make check` and `make smoke`. GitHub Actions runs it on every
+push and pull request (`.github/workflows/test.yml`) and uploads `smoke/out/` when
+it fails.
+
 `make check` runs both static checks inside a podman container. The container has
 no network, a read-only root, and the source mounted read-only, so nothing is
 installed on your machine. You only need `podman` and `make` on the host.
@@ -23,6 +27,8 @@ with the versions pinned in `package-lock.json`. To change ESLint, edit
 container with a headless GNOME Shell 51.1 (Fedora 45). `podman run --rm` removes
 the container when the scenario ends; only the image stays cached. The container
 has no network, no capabilities, SELinux on, and the source mounted read-only.
+Your user maps to the image's `tester` user (uid 1000), so the run works under any
+host uid.
 Each run writes `result.json` and `shell.log` to a new folder under `smoke/out/`.
 
 The run fails when a step fails, when the shell crashes, or when any line of the
