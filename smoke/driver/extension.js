@@ -145,17 +145,21 @@ export default class SmokeDriver extends Extension {
     );
   }
 
-  async _key(accelerator) {
+  _keyvals(accelerator) {
     const mods = [...accelerator.matchAll(/<(\w+)>/g)].map((m) =>
       keyval(MODIFIERS[m[1]] ?? m[1]),
     );
-    const key = keyval(accelerator.replace(/<\w+>/g, ''));
+    return [...mods, keyval(accelerator.replace(/<\w+>/g, ''))];
+  }
+
+  async _key(accelerators) {
     let activated = 0;
     const id = global.display.connect('accelerator-activated', () => activated++);
-    mods.forEach((m) => this._press(m, true));
-    this._press(key, true);
-    this._press(key, false);
-    mods.reverse().forEach((m) => this._press(m, false));
+    for (const accelerator of accelerators.split(' ')) {
+      const values = this._keyvals(accelerator);
+      values.forEach((v) => this._press(v, true));
+      values.reverse().forEach((v) => this._press(v, false));
+    }
     await sleep(300);
     global.display.disconnect(id);
     return `accelerator-activated x${activated}`;

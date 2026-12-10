@@ -40,7 +40,7 @@ A scenario is one step per line, `#` starts a comment:
 |---|---|
 | `state ACTIVE` | wait up to 10 s for the extension state |
 | `overview hide` / `overview show` | toggle the overview and wait for it |
-| `key <Control><Super>space` | press and release a key combination |
+| `key <Control><Super>space` | press and release a key combination; several, separated by spaces, go back to back |
 | `type calc` | type text |
 | `wait 1000` | wait in milliseconds |
 | `visible true` / `visible false` | assert the popup state |

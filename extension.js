@@ -444,11 +444,9 @@ export default class SearchLightExt extends Extension {
   show() {
     if (Main.overview.visible) return;
     this._hiding = false;
+    this._visible = true;
 
-    if (this._animSeq) {
-      this._hiTimer.cancel(this._animSeq);
-      this._animSeq = null;
-    }
+    this._cancelShowAnimation();
     this._acquire_ui();
 
     if (this._bgActor) {
@@ -497,7 +495,9 @@ export default class SearchLightExt extends Extension {
     if (this._isDraggingIcon()) {
       return;
     }
+    this._visible = false;
 
+    this._cancelShowAnimation();
     this._remove_events();
     this._release_ui();
 
@@ -514,18 +514,23 @@ export default class SearchLightExt extends Extension {
         onStopped: () => {
           if (!this._hiding) return;
           this._hiding = false;
-          this._visible = false;
           this.mainContainer.hide();
           global.compositor.enable_unredirect();
         },
       });
     } else {
       this.mainContainer.opacity = 0;
-      this._visible = false;
       this.mainContainer.hide();
       global.compositor.enable_unredirect();
     }
     // this._hidePopups();
+  }
+
+  _cancelShowAnimation() {
+    if (this._animSeq) {
+      this._hiTimer.cancel(this._animSeq);
+      this._animSeq = null;
+    }
   }
 
   _isDraggingIcon() {
@@ -581,7 +586,6 @@ export default class SearchLightExt extends Extension {
     // position
     let x = this.monitor.x + this.sw / 2 - this.width / 2;
     let y = this.monitor.y + this.sh / 2 - this.height / 2;
-    this._visible = true;
 
     this.container.set_size(this.width, this.initial_height);
     this.mainContainer.set_size(this.width, this.initial_height);
@@ -918,7 +922,7 @@ export default class SearchLightExt extends Extension {
         global.stage.set_key_focus(this._entry);
       }
     } else {
-      global.stage.set_key_focus(null);
+      this.hide();
     }
   }
 
