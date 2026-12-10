@@ -24,6 +24,7 @@ status=0
 dbus-run-session -- sh -c "
   gsettings set org.gnome.shell enabled-extensions \"['$driver', '$uuid']\"
   gsettings set org.gnome.desktop.peripherals.keyboard repeat false
+  gsettings set org.gnome.desktop.interface enable-hot-corners false
   exec timeout 60 gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800
 " > "$out/shell.log" 2>&1 || status=$?
 

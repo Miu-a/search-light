@@ -43,6 +43,7 @@ A scenario is one step per line, `#` starts a comment:
 | `overview hide` / `overview show` | toggle the overview and wait for it |
 | `key <Control><Super>space` | press and release a key combination; several, separated by spaces, go back to back |
 | `hold <Control><Super>space 1500` | hold a key combination with key repeat on, fail unless it fires once |
+| `click panel-icon` / `click 100,700` | click the panel icon or a screen point |
 | `type calc` | type text |
 | `wait 1000` | wait in milliseconds |
 | `visible true` / `visible false` | assert the popup state |
@@ -62,4 +63,5 @@ directly, so screenshots work with the same container restrictions.
 The driver in `smoke/driver/` is a test-only extension. It is listed before Search
 Light in `enabled-extensions` because GNOME Shell re-enables every extension that
 comes after one you disable, and it runs its scenario once per shell. Key repeat is
-off in the container so a slow frame cannot turn one key press into several.
+off in the container so a slow frame cannot turn one key press into several, and
+hot corners are off so a pointer jump cannot open the overview.

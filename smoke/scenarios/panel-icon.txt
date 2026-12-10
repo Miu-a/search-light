@@ -1,0 +1,19 @@
+# Clicking the panel icon opens and closes the popup without crashing the
+# shell (reported in upstream #165).
+state ACTIVE
+overview hide
+set show-panel-icon true
+wait 2000
+
+click panel-icon
+wait 1000
+visible true
+click panel-icon
+wait 1000
+visible false
+click panel-icon
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false

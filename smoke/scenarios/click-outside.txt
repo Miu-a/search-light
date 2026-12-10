@@ -1,0 +1,19 @@
+# Clicking outside the empty popup closes it without crashing the shell
+# (reported in upstream #170).
+state ACTIVE
+overview hide
+wait 1000
+
+key <Control><Super>space
+wait 1000
+visible true
+click 100,700
+wait 1000
+visible false
+
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false

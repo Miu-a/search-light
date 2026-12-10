@@ -946,6 +946,10 @@ export default class SearchLightExt extends Extension {
   }
 
   _remove_events() {
+    if (this._hideIdle) {
+      GLib.source_remove(this._hideIdle);
+      this._hideIdle = null;
+    }
     if (!this._uiEvents) return;
     global.display.disconnectObject(this._uiEvents);
     global.stage.disconnectObject(this._uiEvents);
@@ -1016,7 +1020,11 @@ export default class SearchLightExt extends Extension {
         this._hidePopups();
       }
 
-      this.hide();
+      this._hideIdle ??= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        this._hideIdle = null;
+        this.hide();
+        return GLib.SOURCE_REMOVE;
+      });
     }
 
     // hide window immediately when activated

@@ -66,6 +66,9 @@ export default class SmokeDriver extends Extension {
       this._keyboard = backend
         .get_default_seat()
         .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+      this._pointer = backend
+        .get_default_seat()
+        .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
       const [, bytes] = GLib.file_get_contents(this._scenario);
       const lines = new TextDecoder()
         .decode(bytes)
@@ -101,6 +104,8 @@ export default class SmokeDriver extends Extension {
           return await this._type(arg);
         case 'hold':
           return await this._hold(args[0], Number(args[1]));
+        case 'click':
+          return await this._click(arg);
         case 'wait':
           await sleep(Number(arg));
           return '';
@@ -193,6 +198,26 @@ export default class SmokeDriver extends Extension {
       await sleep(30);
     }
     return '';
+  }
+
+  async _click(target) {
+    let [x, y] = target.split(',').map(Number);
+    if (target === 'panel-icon') {
+      const actor = Main.overview.searchLight?._indicator;
+      if (!actor?.mapped) throw new Error(`${target} is not on screen`);
+      const [ax, ay] = actor.get_transformed_position();
+      const [w, h] = actor.get_transformed_size();
+      [x, y] = [ax + w / 2, ay + h / 2];
+    } else if (isNaN(x) || isNaN(y)) {
+      throw new Error(`click needs panel-icon or x,y`);
+    }
+    this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+    await sleep(300);
+    const time = GLib.get_monotonic_time();
+    this._pointer.notify_button(time, Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+    this._pointer.notify_button(time, Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+    await sleep(300);
+    return `${Math.round(x)},${Math.round(y)}`;
   }
 
   async _overview(show) {
