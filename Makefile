@@ -2,7 +2,7 @@ GNOME_TARGET ?= 51
 
 all: build install lint
 
-.PHONY: build install check lint-image lint check-metadata
+.PHONY: build install check lint-image lint check-metadata smoke-image smoke
 
 build:
 	glib-compile-schemas --strict --targetdir=schemas/ schemas
@@ -64,6 +64,23 @@ lint: lint-image
 
 check-metadata: lint-image
 	$(LINT_RUN) node lint/check-metadata.mjs metadata.json $(GNOME_TARGET)
+
+SMOKE_IMAGE = localhost/search-light-smoke
+SCENARIO ?= $(basename $(notdir $(wildcard smoke/scenarios/*.txt)))
+SHOTS ?= 0
+
+smoke-image:
+	podman build -q -t $(SMOKE_IMAGE) -f smoke/Containerfile smoke
+
+smoke: smoke-image
+	mkdir -p smoke/out
+	set -e; for s in $(SCENARIO); do \
+		echo "== $$s"; \
+		podman run --rm --network=none --cap-drop=all --security-opt=no-new-privileges \
+			-e SMOKE_SHOTS=$(SHOTS) \
+			--userns=keep-id -v "$(CURDIR)":/src:ro,z -v "$(CURDIR)/smoke/out":/out:z \
+			$(SMOKE_IMAGE) sh /src/smoke/run.sh $$s; \
+	done
 
 xml-lint:
 	cd ui ; \

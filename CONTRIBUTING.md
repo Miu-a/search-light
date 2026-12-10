@@ -16,3 +16,42 @@ The lint image (`localhost/search-light-lint`) is built from `lint/Containerfile
 with the versions pinned in `package-lock.json`. To change ESLint, edit
 `package.json` and regenerate the lockfile inside a container, never with a host
 `npm install`.
+
+## Smoke test
+
+`make smoke` runs every scenario in `smoke/scenarios/`, each in a fresh podman
+container with a headless GNOME Shell 51.1 (Fedora 45). `podman run --rm` removes
+the container when the scenario ends; only the image stays cached. The container
+has no network, no capabilities, SELinux on, and the source mounted read-only.
+Each run writes `result.json` and `shell.log` to a new folder under `smoke/out/`.
+
+The run fails when a step fails, when the shell crashes, or when any line of the
+shell log points into the extension's files, warnings included.
+
+A scenario is one step per line, `#` starts a comment:
+
+| step | effect |
+|---|---|
+| `state ACTIVE` | wait up to 10 s for the extension state |
+| `overview hide` / `overview show` | toggle the overview and wait for it |
+| `key <Control><Super>space` | press and release a key combination |
+| `type calc` | type text |
+| `wait 1000` | wait in milliseconds |
+| `visible true` / `visible false` | assert the popup state |
+| `results Calculator` | wait up to 5 s for a search result with this text |
+| `set window-effect 1` | write a GSettings key of the extension |
+| `extension disable` / `extension enable` | toggle the extension |
+| `screenshot 01-search.png` | save a screenshot, only with `SHOTS=1` |
+
+`make smoke SCENARIO=name` runs only `smoke/scenarios/name.txt`. The `shutdown`
+scenario ends with the popup open, so the shell shuts down around it.
+
+Screenshots need `make smoke SHOTS=1`. GNOME 51 encodes images through glycin,
+which starts its loaders through `bwrap`, and SELinux blocks `bwrap` inside a
+container. The image replaces `bwrap` with `smoke/bwrap.sh`, which runs the loader
+directly, so screenshots work with the same container restrictions.
+
+The driver in `smoke/driver/` is a test-only extension. It is listed before Search
+Light in `enabled-extensions` because GNOME Shell re-enables every extension that
+comes after one you disable, and it runs its scenario once per shell. Key repeat is
+off in the container so a slow frame cannot turn one key press into several.

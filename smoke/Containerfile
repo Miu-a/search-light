@@ -1,0 +1,12 @@
+FROM registry.fedoraproject.org/fedora:45@sha256:2d871ac436f240861970d3400262a3f6b8d7941f1c4993c64407a55dd9ea3a73
+
+RUN dnf -y install --setopt=install_weak_deps=False \
+      gnome-shell-51.1 mutter-51.1 gjs dbus-daemon glib2 mesa-dri-drivers \
+      adwaita-icon-theme jq gnome-calculator \
+  && dnf clean all
+
+COPY --chmod=755 bwrap.sh /usr/bin/bwrap
+
+RUN useradd -m tester
+USER tester
+WORKDIR /home/tester

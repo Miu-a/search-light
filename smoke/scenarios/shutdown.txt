@@ -1,0 +1,9 @@
+# the shell terminates while the popup is open
+state ACTIVE
+overview hide
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+type calc
+results Calculator

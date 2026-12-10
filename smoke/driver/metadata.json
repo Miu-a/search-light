@@ -1,0 +1,6 @@
+{
+  "name": "Search Light smoke driver",
+  "description": "Runs a smoke test scenario inside a headless GNOME Shell. Test-only, never shipped.",
+  "uuid": "smoke-driver@search-light.test",
+  "shell-version": ["48", "49", "50", "51"]
+}

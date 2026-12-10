@@ -1,0 +1,50 @@
+state ACTIVE
+overview hide
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+type calc
+results Calculator
+screenshot 01-search.png
+key Escape
+wait 1000
+visible false
+
+# window effects: 1 tint, 2 monochrome, 3 blur
+set window-effect 1
+key <Control><Super>space
+wait 1000
+visible true
+screenshot 02-tint.png
+key Escape
+wait 1000
+visible false
+set window-effect 2
+key <Control><Super>space
+wait 1000
+visible true
+screenshot 03-monochrome.png
+key Escape
+wait 1000
+set window-effect 3
+key <Control><Super>space
+wait 1000
+visible true
+screenshot 04-blur.png
+key Escape
+wait 1000
+visible false
+
+# disable() must release the UI and signals, enable() must work again
+extension disable
+state INACTIVE
+extension enable
+state ACTIVE
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false
