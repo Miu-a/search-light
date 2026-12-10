@@ -1,0 +1,38 @@
+# Changing the shortcut releases the old one and grabs the new one
+# (reported in upstream #129 and #180).
+state ACTIVE
+overview hide
+wait 1000
+
+set shortcut-search ['<Super>k']
+wait 500
+key <Control><Super>space
+wait 1000
+visible false
+key <Super>k
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false
+
+set secondary-shortcut-search ['<Super>j']
+wait 500
+key <Super>j
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false
+
+set shortcut-search ['<Control><Super>space']
+wait 500
+key <Super>k
+wait 1000
+visible false
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false

@@ -1,0 +1,12 @@
+# Holding the shortcut with key repeat on opens the popup once instead of
+# toggling it on every repeat (reported in upstream #158).
+state ACTIVE
+overview hide
+wait 1000
+
+hold <Control><Super>space 1500
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false

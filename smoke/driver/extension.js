@@ -99,6 +99,8 @@ export default class SmokeDriver extends Extension {
           return await this._key(arg);
         case 'type':
           return await this._type(arg);
+        case 'hold':
+          return await this._hold(args[0], Number(args[1]));
         case 'wait':
           await sleep(Number(arg));
           return '';
@@ -162,6 +164,24 @@ export default class SmokeDriver extends Extension {
     }
     await sleep(300);
     global.display.disconnect(id);
+    return `accelerator-activated x${activated}`;
+  }
+
+  async _hold(accelerator, ms) {
+    const keyboard = new Gio.Settings({
+      schema_id: 'org.gnome.desktop.peripherals.keyboard',
+    });
+    keyboard.set_boolean('repeat', true);
+    let activated = 0;
+    const id = global.display.connect('accelerator-activated', () => activated++);
+    const values = this._keyvals(accelerator);
+    values.forEach((v) => this._press(v, true));
+    await sleep(ms);
+    values.reverse().forEach((v) => this._press(v, false));
+    await sleep(300);
+    global.display.disconnect(id);
+    keyboard.set_boolean('repeat', false);
+    if (activated !== 1) throw new Error(`accelerator-activated x${activated}, expected x1`);
     return `accelerator-activated x${activated}`;
   }
 

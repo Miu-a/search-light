@@ -609,7 +609,7 @@ export default class SearchLightExt extends Extension {
     }
   }
 
-  _updateShortcut(disable) {
+  _updateShortcut() {
     this.accel.unlisten();
 
     let shortcut = '';
@@ -622,12 +622,10 @@ export default class SearchLightExt extends Extension {
       shortcut = '<Control><Super>Space';
     }
 
-    if (!disable) {
-      this.accel.listenFor(shortcut, this._toggle_search_light.bind(this));
-    }
+    this.accel.listenFor(shortcut, this._toggle_search_light.bind(this));
   }
 
-  _updateShortcut2(disable) {
+  _updateShortcut2() {
     this.accel2.unlisten();
 
     let shortcut = '';
@@ -636,11 +634,7 @@ export default class SearchLightExt extends Extension {
     } catch {
       //
     }
-    if (shortcut == '') {
-      shortcut = '<Control><Super>Space';
-    }
-
-    if (!disable) {
+    if (shortcut != '') {
       this.accel2.listenFor(shortcut, this._toggle_search_light.bind(this));
     }
   }

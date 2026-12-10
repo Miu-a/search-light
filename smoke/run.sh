@@ -27,7 +27,7 @@ dbus-run-session -- sh -c "
   exec timeout 60 gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800
 " > "$out/shell.log" 2>&1 || status=$?
 
-errors=$(grep -n "extensions/$uuid/" "$out/shell.log" || true)
+errors=$(grep -nE "extensions/$uuid/|non-existent keybinding \"external-grab|Unable to grab accelerator" "$out/shell.log" || true)
 
 if [ ! -f "$out/result.json" ]; then
   echo "FAIL: no result, gnome-shell exited with status $status"

@@ -23,7 +23,10 @@ export const KeyboardShortcuts = class {
   }
 
   listenFor(accelerator, callback) {
-    let action = global.display.grab_accelerator(accelerator, 0);
+    let action = global.display.grab_accelerator(
+      accelerator,
+      Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+    );
     if (action == Meta.KeyBindingAction.NONE) {
       console.log(`Unable to grab accelerator ${accelerator}`);
       return;
@@ -44,7 +47,7 @@ export const KeyboardShortcuts = class {
   unlisten() {
     if (this._grabbers) {
       Object.keys(this._grabbers).forEach((k) => {
-        Main.wm.removeKeybinding(this._grabbers[k].name, Shell.ActionMode.ALL);
+        Main.wm.allowKeybinding(this._grabbers[k].name, Shell.ActionMode.NONE);
         // what the post in stackoverflow doesn't show is proper clean.. ungrab!
         global.display.ungrab_accelerator(k);
       });
@@ -55,10 +58,6 @@ export const KeyboardShortcuts = class {
   _onAccelerator(action) {
     let grabber = this._grabbers[action];
 
-    if (grabber) {
-      grabber.callback();
-    } else {
-      console.log(`No listeners ${action}`);
-    }
+    grabber?.callback();
   }
 };

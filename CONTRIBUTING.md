@@ -31,8 +31,9 @@ Your user maps to the image's `tester` user (uid 1000), so the run works under a
 host uid.
 Each run writes `result.json` and `shell.log` to a new folder under `smoke/out/`.
 
-The run fails when a step fails, when the shell crashes, or when any line of the
-shell log points into the extension's files, warnings included.
+The run fails when a step fails, when the shell crashes, when any line of the
+shell log points into the extension's files, warnings included, or when the log
+reports a shortcut the extension failed to grab or release.
 
 A scenario is one step per line, `#` starts a comment:
 
@@ -41,6 +42,7 @@ A scenario is one step per line, `#` starts a comment:
 | `state ACTIVE` | wait up to 10 s for the extension state |
 | `overview hide` / `overview show` | toggle the overview and wait for it |
 | `key <Control><Super>space` | press and release a key combination; several, separated by spaces, go back to back |
+| `hold <Control><Super>space 1500` | hold a key combination with key repeat on, fail unless it fires once |
 | `type calc` | type text |
 | `wait 1000` | wait in milliseconds |
 | `visible true` / `visible false` | assert the popup state |
