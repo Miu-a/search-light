@@ -6,15 +6,10 @@ import Gio from 'gi://Gio';
 
 import { ShortcutSettingWidget } from './shortcuts.js';
 
-const GETTEXT_DOMAIN = 'search-light';
-
 import { schemaId, SettingsKeys } from './preferences/keys.js';
 import { MonitorsConfig } from './monitors.js';
 
-import {
-  ExtensionPreferences,
-  gettext as _,
-} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 export default class Preferences extends ExtensionPreferences {
   constructor(metadata) {
@@ -93,7 +88,7 @@ export default class Preferences extends ExtensionPreferences {
 
     actions.forEach((action) => {
       let act = new Gio.SimpleAction({ name: action.name });
-      act.connect('activate', (_) =>
+      act.connect('activate', () =>
         Gtk.show_uri(window, action.link, Gdk.CURRENT_TIME),
       );
       actionGroup.add_action(act);
@@ -102,7 +97,7 @@ export default class Preferences extends ExtensionPreferences {
     // window.remove(menu_util);
   }
 
-  addButtonEvents(window, builder, settings) {
+  addButtonEvents() {
     //
   }
 

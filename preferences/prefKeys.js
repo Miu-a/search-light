@@ -99,7 +99,6 @@ export let PrefKeys = class {
 
     this._settings = settings;
     let builder = this._builder;
-    let self = this;
     let keys = this._keys;
 
     Object.keys(keys).forEach((name) => {
@@ -110,7 +109,7 @@ export let PrefKeys = class {
           key.value = [];
           try {
             key.value = JSON.parse(settings.get_string(name));
-          } catch (err) {
+          } catch {
             // fail silently
           }
           break;
@@ -124,7 +123,7 @@ export let PrefKeys = class {
           key.value = settings.get_int(name);
           try {
             if (key.object) key.object.set_selected(key.value);
-          } catch (err) {
+          } catch {
             //
           }
           break;
@@ -147,7 +146,7 @@ export let PrefKeys = class {
                 }),
               );
             }
-          } catch (err) {
+          } catch {
             //
           }
           break;
@@ -166,7 +165,7 @@ export let PrefKeys = class {
               key.value = [];
               try {
                 key.value = JSON.parse(settings.get_string(name));
-              } catch (err) {
+              } catch {
                 // fail silently
               }
               break;
@@ -266,7 +265,7 @@ export let PrefKeys = class {
           break;
         }
         case 'button': {
-          signal_id = key.object.connect('clicked', (w) => {
+          signal_id = key.object.connect('clicked', () => {
             if (key.callback) {
               key.callback();
             }

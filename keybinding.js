@@ -11,7 +11,7 @@ export const KeyboardShortcuts = class {
     this._grabbers = {};
     this._eventId = global.display.connect(
       'accelerator-activated',
-      (display, action, deviceId, timestamp) => {
+      (display, action) => {
         this._onAccelerator(action);
       },
     );
