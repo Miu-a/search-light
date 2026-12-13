@@ -80,10 +80,6 @@ export const SettingsKeys = () => {
       default_value: [1, 1, 1, 0],
       widget_type: 'color',
     },
-    'entry-text-color': {
-      default_value: [1, 1, 1, 0],
-      widget_type: 'color',
-    },
     'show-panel-icon': {
       default_value: false,
       widget_type: 'switch',

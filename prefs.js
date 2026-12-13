@@ -35,19 +35,6 @@ export default class Preferences extends ExtensionPreferences {
     return null;
   }
 
-  dump(n, l) {
-    let s = '';
-    for (let i = 0; i < l; i++) {
-      s += ' ';
-    }
-    print(`${s}${n.get_name()}`);
-    let c = n.get_first_child();
-    while (c) {
-      this.dump(c, l + 1);
-      c = c.get_next_sibling();
-    }
-  }
-
   addMenu(window, builder) {
     // let menu_util = builder.get_object('menu_util');
     // window.add(menu_util);
@@ -97,10 +84,6 @@ export default class Preferences extends ExtensionPreferences {
     // window.remove(menu_util);
   }
 
-  addButtonEvents() {
-    //
-  }
-
   fillPreferencesWindow(window) {
     let builder = new Gtk.Builder();
 
@@ -127,7 +110,6 @@ export default class Preferences extends ExtensionPreferences {
     settingsKeys.connectBuilder(builder);
     settingsKeys.connectSettings(settings);
 
-    this.addButtonEvents(window, builder, settings);
     this.addMenu(window, builder);
 
     this._monitorsConfig = new MonitorsConfig();
@@ -141,7 +123,6 @@ export default class Preferences extends ExtensionPreferences {
           builder.get_object('accelerator'),
           settings,
           'shortcut-search',
-          window,
         ),
       );
     }
@@ -155,7 +136,6 @@ export default class Preferences extends ExtensionPreferences {
           builder.get_object('accelerator'),
           settings,
           'secondary-shortcut-search',
-          window,
         ),
       );
     }

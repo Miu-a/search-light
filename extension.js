@@ -24,7 +24,6 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import Graphene from 'gi://Graphene';
 import { trySpawnCommandLine } from 'resource:///org/gnome/shell/misc/util.js';
 
 import { Timer } from './timer.js';
@@ -53,8 +52,6 @@ var SearchLight = GObject.registerClass(
 
 export default class SearchLightExt extends Extension {
   enable() {
-    Main.overview.graphene = Graphene;
-    
     this._style = new Style();
 
     this._hiTimer = new Timer('hi-res timer');
@@ -186,10 +183,6 @@ export default class SearchLightExt extends Extension {
       },
       this,
     );
-
-    this._loTimer.runOnce(() => {
-      // this.show();
-    }, 500);
 
     Main.overview.searchLight = this;
 
@@ -357,8 +350,6 @@ export default class SearchLightExt extends Extension {
     this.windowEffect = effect;
   }
 
-  _updatePanelIcon() {}
-
   _updateProviders() {
     this._removeProviders();
     this._providers = [];
@@ -397,17 +388,6 @@ export default class SearchLightExt extends Extension {
       this._background.get_parent().remove_child(this._background);
     }
 
-    // blurred background image
-    // this._bgActor = new Meta.BackgroundActor();
-    // let bgSource = Main.layoutManager._backgroundGroup.get_child_at_index(0);
-    // this._bgActor.set_content(bgSource.get_content());
-    // this._blurEffect = new Shell.BlurEffect({
-    //   name: 'blur',
-    //   brightness: this.blur_brightness,
-    //   sigma: this.blur_sigma,
-    //   mode: Shell.BlurMode.ACTOR,
-    // });
-
     if (!this._blurEffect) {
       this._blurEffect = this._createEffect(1);
     }
@@ -420,20 +400,6 @@ export default class SearchLightExt extends Extension {
       width: 20,
       height: 20,
     });
-
-    // let image = new St.Widget({
-    //   name: 'searchLightBlurredBackgroundImage',
-    //   x: 0,
-    //   y: 0,
-    //   width: 20,
-    //   height: 20,
-    //   effect: this._blurEffect,
-    // });
-
-    // image.add_child(this._bgActor);
-    // background.add_child(image);
-    // this._bgActor.clip_to_allocation = true;
-    // this._bgActor.offscreen_redirect = Clutter.OffscreenRedirect.ALWAYS;
 
     this.mainContainer.insert_child_below(background, this.container);
     this._background = background;
@@ -448,11 +414,6 @@ export default class SearchLightExt extends Extension {
 
     this._cancelShowAnimation();
     this._acquire_ui();
-
-    if (this._bgActor) {
-      let bgSource = Main.layoutManager._backgroundGroup.get_child_at_index(0);
-      this._bgActor.set_content(bgSource.get_content());
-    }
 
     this._updateCss();
     this._layout();
@@ -593,13 +554,6 @@ export default class SearchLightExt extends Extension {
 
     // background
     if (this._background) {
-      if (this._bgActor) {
-        this._bgActor.set_position(this.monitor.x - x, this.monitor.y - y);
-        this._bgActor.set_size(this.monitor.width, this.monitor.height);
-        this._bgActor
-          .get_parent()
-          .set_size(this.monitor.width, this.monitor.height);
-      }
       let padding = 0; //this.border_thickness || 0;
       this._background.set_position(padding, padding);
       this._background.set_size(
@@ -665,14 +619,6 @@ export default class SearchLightExt extends Extension {
 
     this.sw = this.monitor.width;
     this.sh = this.monitor.height;
-
-    if (this._last_monitor_count != Main.layoutManager.monitors.length) {
-      this._settings.set_int(
-        'monitor-count',
-        Main.layoutManager.monitors.length,
-      );
-      this._last_monitor_count = Main.layoutManager.monitors.length;
-    }
   }
 
   _acquire_ui() {
@@ -736,11 +682,6 @@ export default class SearchLightExt extends Extension {
       () => {
         this.container.set_size(this.width, this.height);
         this.mainContainer.set_size(this.width, this.height);
-        if (this._corners) {
-          this._corners[2].y = this.height - this._corners[1].height;
-          this._corners[3].y = this.height - this._corners[1].height;
-          this._edges[3].y = this.height - 2;
-        }
         this._search.show();
       },
     );
@@ -931,8 +872,6 @@ export default class SearchLightExt extends Extension {
     );
 
     global.display.connectObject(
-      'notify::focus-window',
-      this._onFocusWindow.bind(this),
       'in-fullscreen-changed',
       this._onFullScreen.bind(this),
       this._uiEvents,
@@ -982,7 +921,7 @@ export default class SearchLightExt extends Extension {
 
       // elaborate way of hiding the popup
       popup.opacity = 0;
-      this._startupSeq = this._hiTimer.runSequence([
+      this._hiTimer.runSequence([
         {
           func: () => {
             popup.opacity = 0;
@@ -1000,8 +939,6 @@ export default class SearchLightExt extends Extension {
       console.log(err);
     }
   }
-
-  _onFocusWindow() {}
 
   _onKeyFocusChanged() {
     if (!this._entry) return;

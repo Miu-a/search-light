@@ -36,11 +36,6 @@
         <summary>Preferred monitor to dock</summary>
         <description>Show dock on selected monitor.</description>
     </key>
-    <key type="i" name="monitor-count">
-        <default>1</default>
-        <summary>Monitors Count</summary>
-        <description>Monitors found by the extension.</description>
-    </key>
     <key type="as" name="shortcut-search">
         <default><![CDATA[[]]]></default>
         <summary>Shortcut</summary>
@@ -96,11 +91,6 @@
         <default>(1.,1.,1.,1.)</default>
         <summary>text color</summary>
         <description>Set icon color.</description>
-    </key>
-    <key type="(dddd)" name="entry-text-color">
-        <default>(1.,1.,1.,0.)</default>
-        <summary>entry text color</summary>
-        <description>Set entry text color.</description>
     </key>
     <key type="b" name="show-panel-icon">
         <default>false</default>

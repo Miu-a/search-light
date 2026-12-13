@@ -30,11 +30,10 @@ export let ShortcutSettingWidget = class extends Gtk.Button {
     );
   }
 
-  constructor(content, settings, key, window) {
+  constructor(content, settings, key) {
     super({ valign: Gtk.Align.CENTER, has_frame: false });
     this._key = key;
     this._settings = settings;
-    this.window = window;
 
     this.content = content;
     this.connect('clicked', this._onActivated.bind(this));

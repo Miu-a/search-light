@@ -45,7 +45,6 @@ export const MonitorsConfig = GObject.registerClass(
 
       this._primaryMonitor = null;
       this._monitors = [];
-      this._logicalMonitors = [];
 
       this._updateResources();
     }
@@ -105,10 +104,6 @@ export const MonitorsConfig = GObject.registerClass(
 
         this.emit('updated');
       });
-    }
-
-    get primaryMonitor() {
-      return this._primaryMonitor;
     }
 
     get monitors() {

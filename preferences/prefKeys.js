@@ -75,25 +75,6 @@ export let PrefKeys = class {
     return this._keys[name];
   }
 
-  getValue(name) {
-    let value = this._keys[name].value;
-    return value;
-  }
-
-  reset(name) {
-    this.setValue(name, this._keys[name].default_value);
-  }
-
-  resetAll() {
-    Object.keys(this._keys).forEach((k) => {
-      this.reset(k);
-    });
-  }
-
-  keys() {
-    return this._keys;
-  }
-
   connectSettings(settings, callback) {
     this._settingsListeners = [];
 

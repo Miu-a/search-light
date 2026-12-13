@@ -107,15 +107,6 @@ export const TintEffect = GObject.registerClass(
       this.blend = a;
     }
 
-    get color() {
-      return [this.red, this.green, this.blue, this.blend];
-    }
-
-    /// False set function, only cares about the color. Too hard to change.
-    set(params) {
-      this.color = params.color;
-    }
-
     update_enabled() {
       this.set_enabled(this.blend > 0 && this._static);
     }

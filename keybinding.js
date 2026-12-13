@@ -5,8 +5,6 @@ import Shell from 'gi://Shell';
 // from https://stackoverflow.com/questions/12325405/gnome-shell-extension-key-binding
 
 export const KeyboardShortcuts = class {
-  constructor() {}
-
   enable() {
     this._grabbers = {};
     this._eventId = global.display.connect(
