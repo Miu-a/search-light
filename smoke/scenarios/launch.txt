@@ -1,0 +1,46 @@
+# An app that starts while the popup is open closes it, even when no window
+# takes the focus, so the next click reaches the panel instead of an invisible
+# popup. smoke-background.desktop starts without a window.
+state ACTIVE
+overview hide
+wait 1000
+
+key <Control><Super>space
+wait 1000
+visible true
+launch smoke-background.desktop
+wait 2000
+visible false
+click 640,10
+wait 1000
+menus open
+key Escape
+wait 1000
+menus closed
+
+# an app that quits keeps the popup open
+launch org.gnome.Calculator.desktop
+app org.gnome.Calculator.desktop running
+# the window shows up after the app is running and would close the popup
+wait 2000
+key <Control><Super>space
+wait 1000
+visible true
+quit org.gnome.Calculator.desktop
+app org.gnome.Calculator.desktop stopped
+wait 1000
+visible true
+key Escape
+wait 1000
+
+# activating a search result closes the popup too
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+key Return
+wait 2000
+visible false
+click 640,10
+wait 1000
+menus open

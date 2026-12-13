@@ -1,0 +1,13 @@
+# Disabling the extension while the close animation runs: the animation takes
+# 1000 ms and the extension is disabled right after Escape.
+state ACTIVE
+overview hide
+wait 1000
+set animation-speed 1000.0
+key <Control><Super>space
+wait 2000
+visible true
+key Escape
+extension disable
+state INACTIVE
+wait 1500

@@ -3,6 +3,7 @@
 state ACTIVE
 overview hide
 set show-panel-icon true
+# the extension creates the icon 1500 ms after enable
 wait 2000
 
 click panel-icon

@@ -1,0 +1,40 @@
+# monitors: 2
+# The area that closes the popup on a click follows the screen when monitors
+# come and go, and the popup moves to the primary monitor when its preferred
+# one goes away.
+state ACTIVE
+overview hide
+wait 1000
+
+# enable with one monitor, then add the second
+monitors 1
+extension disable
+state INACTIVE
+extension enable
+state ACTIVE
+wait 1000
+monitors 2
+zone 2000,400
+key <Control><Super>space
+wait 1000
+visible true
+click 2000,400
+wait 1000
+visible false
+zone empty
+
+# remove the second monitor while the popup is open on it
+set preferred-monitor 1
+key <Control><Super>space
+wait 1000
+visible true
+monitors 1
+click 100,700
+wait 1000
+visible false
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false

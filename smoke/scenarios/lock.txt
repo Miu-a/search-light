@@ -1,0 +1,59 @@
+# The shortcut keeps working after the screen is locked and unlocked
+# (reported in upstream #129 and #180).
+state ACTIVE
+overview hide
+wait 1000
+
+lock
+state INACTIVE
+lock off
+state ACTIVE
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false
+
+lock
+state INACTIVE
+lock off
+state ACTIVE
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false
+
+# disabling the extension in the overview and enabling it after the overview
+# closed leaves the shortcut working
+overview show
+extension disable
+state INACTIVE
+overview hide
+extension enable
+state ACTIVE
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false
+
+# locking from the overview still leaves the shortcut working after unlock
+overview show
+lock
+state INACTIVE
+lock off
+state ACTIVE
+wait 1000
+key <Control><Super>space
+wait 1000
+visible true
+key Escape
+wait 1000
+visible false

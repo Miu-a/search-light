@@ -1,0 +1,9 @@
+# The shell shuts down right after the shortcut, while the open animation is
+# still pending and the panel icon is on screen.
+state ACTIVE
+overview hide
+set show-panel-icon true
+# the extension creates the icon 1500 ms after enable
+wait 2000
+set animation-speed 1000.0
+key <Control><Super>space

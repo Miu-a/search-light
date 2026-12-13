@@ -1,0 +1,34 @@
+# Unredirect of fullscreen windows stays off only while the popup is open,
+# including when the extension is disabled with the popup open.
+state ACTIVE
+overview hide
+wait 1000
+unredirect 0
+
+key <Control><Super>space
+wait 1000
+visible true
+unredirect 1
+key Escape
+wait 1000
+visible false
+unredirect 0
+
+# reopen while the close animation still runs: the animation takes 1000 ms
+# and the shortcut follows Escape at once
+set animation-speed 1000.0
+key <Control><Super>space
+wait 2000
+key Escape
+key <Control><Super>space
+wait 2000
+visible true
+unredirect 1
+
+extension disable
+state INACTIVE
+unredirect 0
+extension enable
+state ACTIVE
+wait 1000
+unredirect 0

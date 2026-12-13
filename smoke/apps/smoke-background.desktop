@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Smoke Background
+Exec=sleep 60
+StartupNotify=true

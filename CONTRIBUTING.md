@@ -43,7 +43,18 @@ A scenario is one step per line, `#` starts a comment:
 | `overview hide` / `overview show` | toggle the overview and wait for it |
 | `key <Control><Super>space` | press and release a key combination; several, separated by spaces, go back to back |
 | `hold <Control><Super>space 1500` | hold a key combination with key repeat on, fail unless it fires once |
-| `click panel-icon` / `click 100,700` | click the panel icon or a screen point |
+| `click panel-icon` / `click search-entry` / `click 100,700` | click the panel icon, the search entry or a screen point; `result-icon` targets the first draggable search result |
+| `zone 100,700` / `zone empty` / `zone click` / `zone drop` | put a 100×100 target among the windows at a point, then assert what last reached it: nothing, a click or a drop |
+| `tap 100,700` / `scroll 100,700` | tap with a touchscreen, or scroll the mouse wheel, at the same kinds of targets |
+| `menus closed` / `menus open` | assert whether any top panel menu is open |
+| `lock` / `lock off` | switch the session to the lock screen mode and back, which disables and re-enables extensions |
+| `prefs` | open the preferences window, wait for it to load and close it |
+| `launch smoke-background.desktop` / `quit org.gnome.Calculator.desktop` | start or quit an app by its desktop file id; `smoke/apps/` holds test apps |
+| `monitors 2` | turn the first N virtual monitors on, side by side, and the rest off; a scenario starts with more monitors when its first line is `# monitors: 2` |
+| `monitor-list 2` | wait up to 5 s for the next update of the monitor list the preferences show, then assert how many monitors it holds |
+| `press result-icon` / `move 100,700` / `release` | press the mouse button on a target, move there with the button held, release it |
+| `app org.gnome.Calculator.desktop running` | wait up to 30 s for an app state: `stopped`, `starting` or `running` |
+| `unredirect 1` | assert how many times the extension has turned off unredirect for fullscreen windows without turning it back on |
 | `type calc` | type text |
 | `wait 1000` | wait in milliseconds |
 | `visible true` / `visible false` | assert the popup state |
@@ -51,6 +62,9 @@ A scenario is one step per line, `#` starts a comment:
 | `set window-effect 1` | write a GSettings key of the extension |
 | `extension disable` / `extension enable` | toggle the extension |
 | `screenshot 01-search.png` | save a screenshot, only with `SHOTS=1` |
+
+A `wait 1000` after an action lets the popup animation finish. A wait that
+depends on a timer in the extension says so in a comment next to it.
 
 `make smoke SCENARIO=name` runs only `smoke/scenarios/name.txt`. The `shutdown`
 scenario ends with the popup open, so the shell shuts down around it.

@@ -59,6 +59,10 @@ Visit [repository](https://extensions.gnome.org/extension/5489/search-light/)
 Ctrl+Cmd+Space (change at the preference page)
 Cmd - your Windows logo, or the command logo on mac. Linux also calls this the 'Super' key.
 
+The same shortcut closes the popup, and so do Escape and a click or tap
+anywhere outside it. That click only closes the popup; it does not reach the
+window or panel below.
+
 ### Credits
 
 Blur-My-Shell for background blurring code.

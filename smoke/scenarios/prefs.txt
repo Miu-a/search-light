@@ -1,0 +1,5 @@
+# The preferences window opens and loads prefs.js without errors.
+state ACTIVE
+overview hide
+wait 1000
+prefs

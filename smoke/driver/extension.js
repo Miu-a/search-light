@@ -2,6 +2,8 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ExtensionState } from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -39,6 +41,19 @@ export default class SmokeDriver extends Extension {
   enable() {
     if (started) return;
     started = true;
+    this._unredirectOff = 0;
+    const compositor = global.compositor;
+    const disable = compositor.disable_unredirect.bind(compositor);
+    const enable = compositor.enable_unredirect.bind(compositor);
+    const fromTarget = () => new Error().stack.includes(`/extensions/${TARGET}/`);
+    compositor.disable_unredirect = () => {
+      if (fromTarget()) this._unredirectOff++;
+      disable();
+    };
+    compositor.enable_unredirect = () => {
+      if (fromTarget()) this._unredirectOff--;
+      enable();
+    };
     this._out = GLib.getenv('SMOKE_OUT');
     this._scenario = GLib.getenv('SMOKE_SCENARIO');
     if (Main.layoutManager._startingUp) {
@@ -69,6 +84,9 @@ export default class SmokeDriver extends Extension {
       this._pointer = backend
         .get_default_seat()
         .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+      this._touch = backend
+        .get_default_seat()
+        .create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
       const [, bytes] = GLib.file_get_contents(this._scenario);
       const lines = new TextDecoder()
         .decode(bytes)
@@ -102,10 +120,58 @@ export default class SmokeDriver extends Extension {
           return await this._key(arg);
         case 'type':
           return await this._type(arg);
+        case 'unredirect':
+          if (this._unredirectOff !== Number(arg)) {
+            throw new Error(
+              `unredirect disabled ${this._unredirectOff} times, expected ${arg}`,
+            );
+          }
+          return arg;
+        case 'lock':
+          return await this._lock(arg !== 'off');
+        case 'prefs':
+          return await this._prefs();
+        case 'launch':
+          this._app(arg).launch(0, -1, Shell.AppLaunchGpu.DEFAULT);
+          return arg;
+        case 'monitors':
+          return await this._monitors(Number(arg));
+        case 'monitor-list':
+          return await this._monitorList(Number(arg));
+        case 'quit':
+          this._app(arg).request_quit();
+          return arg;
+        case 'app':
+          return await this._expectAppState(args[0], args[1]);
+        case 'zone':
+          if (/^\d/.test(arg)) return this._zone(arg);
+          if (this._zoneHit !== arg) {
+            throw new Error(`zone got ${this._zoneHit}, expected ${arg}`);
+          }
+          return arg;
+        case 'press':
+          return await this._buttonDown(arg);
+        case 'move':
+          return await this._movePointer(arg);
+        case 'release':
+          return await this._buttonUp();
         case 'hold':
           return await this._hold(args[0], Number(args[1]));
         case 'click':
           return await this._click(arg);
+        case 'menus': {
+          const open = Object.keys(Main.panel.statusArea).filter(
+            (name) => Main.panel.statusArea[name].menu?.isOpen,
+          );
+          if ((open.length === 0) !== (arg === 'closed')) {
+            throw new Error(`open panel menus: [${open.join(', ')}]`);
+          }
+          return open.join(', ');
+        }
+        case 'tap':
+          return await this._tap(arg);
+        case 'scroll':
+          return await this._scroll(arg);
         case 'wait':
           await sleep(Number(arg));
           return '';
@@ -200,17 +266,33 @@ export default class SmokeDriver extends Extension {
     return '';
   }
 
-  async _click(target) {
-    let [x, y] = target.split(',').map(Number);
-    if (target === 'panel-icon') {
-      const actor = Main.overview.searchLight?._indicator;
+  _point(target) {
+    const [x, y] = target.split(',').map(Number);
+    const sl = Main.overview.searchLight;
+    const draggable = (actor) =>
+      actor._draggable && actor.mapped
+        ? actor
+        : actor.get_children().map(draggable).find(Boolean);
+    const actors = {
+      'panel-icon': sl?._indicator,
+      'search-entry': sl?._entry,
+      'result-icon': sl?._searchResults && draggable(sl._searchResults),
+    };
+    if (target in actors) {
+      const actor = actors[target];
       if (!actor?.mapped) throw new Error(`${target} is not on screen`);
       const [ax, ay] = actor.get_transformed_position();
       const [w, h] = actor.get_transformed_size();
-      [x, y] = [ax + w / 2, ay + h / 2];
-    } else if (isNaN(x) || isNaN(y)) {
-      throw new Error(`click needs panel-icon or x,y`);
+      return [ax + w / 2, ay + h / 2];
     }
+    if (isNaN(x) || isNaN(y)) {
+      throw new Error(`target needs ${Object.keys(actors).join(', ')} or x,y`);
+    }
+    return [x, y];
+  }
+
+  async _click(target) {
+    const [x, y] = this._point(target);
     this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
     await sleep(300);
     const time = GLib.get_monotonic_time();
@@ -218,6 +300,212 @@ export default class SmokeDriver extends Extension {
     this._pointer.notify_button(time, Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
     await sleep(300);
     return `${Math.round(x)},${Math.round(y)}`;
+  }
+
+  async _buttonDown(target) {
+    const [x, y] = this._point(target);
+    this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+    await sleep(300);
+    this._pointer.notify_button(
+      GLib.get_monotonic_time(),
+      Clutter.BUTTON_PRIMARY,
+      Clutter.ButtonState.PRESSED,
+    );
+    this._at = [x, y];
+    return `${Math.round(x)},${Math.round(y)}`;
+  }
+
+  async _movePointer(target) {
+    const [x0, y0] = this._at;
+    const [x1, y1] = this._point(target);
+    for (let i = 1; i <= 20; i++) {
+      this._pointer.notify_absolute_motion(
+        GLib.get_monotonic_time(),
+        x0 + ((x1 - x0) * i) / 20,
+        y0 + ((y1 - y0) * i) / 20,
+      );
+      await sleep(30);
+    }
+    this._at = [x1, y1];
+    await sleep(300);
+    return `${Math.round(x1)},${Math.round(y1)}`;
+  }
+
+  async _buttonUp() {
+    this._pointer.notify_button(
+      GLib.get_monotonic_time(),
+      Clutter.BUTTON_PRIMARY,
+      Clutter.ButtonState.RELEASED,
+    );
+    await sleep(500);
+    return '';
+  }
+
+  _zone(target) {
+    const [x, y] = this._point(target);
+    const zone = new St.Widget({
+      reactive: true,
+      x: x - 50,
+      y: y - 50,
+      width: 100,
+      height: 100,
+    });
+    this._zoneHit = 'empty';
+    zone.connect('button-press-event', () => {
+      this._zoneHit = 'click';
+      return Clutter.EVENT_STOP;
+    });
+    zone._delegate = {
+      handleDragOver: () => DND.DragMotionResult.COPY_DROP,
+      acceptDrop: () => {
+        this._zoneHit = 'drop';
+        return true;
+      },
+    };
+    global.window_group.add_child(zone);
+    return `${Math.round(x)},${Math.round(y)}`;
+  }
+
+  async _monitors(count) {
+    const call = (method, params) =>
+      new Promise((resolve, reject) =>
+        Gio.DBus.session.call(
+          'org.gnome.Mutter.DisplayConfig',
+          '/org/gnome/Mutter/DisplayConfig',
+          'org.gnome.Mutter.DisplayConfig',
+          method,
+          params,
+          null,
+          Gio.DBusCallFlags.NONE,
+          -1,
+          null,
+          (conn, res) => {
+            try {
+              resolve(conn.call_finish(res).deepUnpack());
+            } catch (e) {
+              reject(e);
+            }
+          },
+        ),
+      );
+    const [serial, monitors] = await call('GetCurrentState', null);
+    if (monitors.length < count) {
+      throw new Error(`only ${monitors.length} monitors exist`);
+    }
+    let x = 0;
+    const logical = monitors.slice(0, count).map(([[connector], modes], i) => {
+      const mode =
+        modes.find((m) => m[6]['is-current']?.unpack()) ?? modes[0];
+      const config = [x, 0, 1.0, 0, i === 0, [[connector, mode[0], {}]]];
+      x += mode[1];
+      return config;
+    });
+    await call(
+      'ApplyMonitorsConfig',
+      new GLib.Variant('(uua(iiduba(ssa{sv}))a{sv})', [serial, 1, logical, {}]),
+    );
+    for (let i = 0; i < 50 && Main.layoutManager.monitors.length !== count; i++) {
+      await sleep(100);
+    }
+    if (Main.layoutManager.monitors.length !== count) {
+      throw new Error(`${Main.layoutManager.monitors.length} monitors active`);
+    }
+    await sleep(500);
+    return `stage ${global.stage.width}x${global.stage.height}`;
+  }
+
+  async _monitorList(expected) {
+    if (!this._monitorsConfig) {
+      const path = Main.extensionManager.lookup(TARGET).path;
+      const { MonitorsConfig } = await import(`file://${path}/monitors.js`);
+      this._monitorsConfig = new MonitorsConfig();
+      this._monitorListUpdates = 0;
+      this._monitorListSeen = 0;
+      this._monitorsConfig.connect('updated', () => this._monitorListUpdates++);
+    }
+    for (let i = 0; i < 50 && this._monitorListUpdates === this._monitorListSeen; i++) {
+      await sleep(100);
+    }
+    if (this._monitorListUpdates === this._monitorListSeen) {
+      throw new Error('monitor list did not update');
+    }
+    this._monitorListSeen = this._monitorListUpdates;
+    const names = this._monitorsConfig.monitors.map((m) => m.connector);
+    if (names.length !== expected) {
+      throw new Error(`monitor list [${names.join(', ')}]`);
+    }
+    return names.join(', ');
+  }
+
+  _app(id) {
+    const app = Shell.AppSystem.get_default().lookup_app(id);
+    if (!app) throw new Error(`app ${id} not found`);
+    return app;
+  }
+
+  async _expectAppState(id, expected) {
+    const app = this._app(id);
+    const state = () =>
+      Object.keys(Shell.AppState).find((k) => Shell.AppState[k] === app.state);
+    const start = GLib.get_monotonic_time();
+    for (let i = 0; i < 300 && state() !== expected.toUpperCase(); i++) {
+      await sleep(100);
+    }
+    if (state() !== expected.toUpperCase()) {
+      throw new Error(`app ${id} is ${state()}, expected ${expected}`);
+    }
+    const ms = Math.round((GLib.get_monotonic_time() - start) / 1000);
+    return `${expected} after ${ms} ms`;
+  }
+
+  async _tap(target) {
+    const [x, y] = this._point(target);
+    const time = GLib.get_monotonic_time();
+    this._touch.notify_touch_down(time, 0, x, y);
+    this._touch.notify_touch_up(time, 0);
+    await sleep(300);
+    return `${Math.round(x)},${Math.round(y)}`;
+  }
+
+  async _scroll(target) {
+    const [x, y] = this._point(target);
+    this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+    await sleep(300);
+    this._pointer.notify_discrete_scroll(
+      GLib.get_monotonic_time(),
+      Clutter.ScrollDirection.DOWN,
+      Clutter.ScrollSource.WHEEL,
+    );
+    await sleep(300);
+    return `${Math.round(x)},${Math.round(y)}`;
+  }
+
+  async _lock(locked) {
+    if (locked) Main.sessionMode.pushMode('unlock-dialog');
+    else Main.sessionMode.popMode('unlock-dialog');
+    for (let i = 0; i < 50 && Main.sessionMode.isLocked !== locked; i++) {
+      await sleep(100);
+    }
+    if (Main.sessionMode.isLocked !== locked) {
+      throw new Error(`session mode ${Main.sessionMode.currentMode}`);
+    }
+    return Main.sessionMode.currentMode;
+  }
+
+  async _prefs() {
+    const prefsWindow = () =>
+      global.display
+        .list_all_windows()
+        .find((w) => w.get_wm_class() === 'org.gnome.Shell.Extensions');
+    Main.extensionManager.openExtensionPrefs(TARGET, '', {});
+    for (let i = 0; i < 100 && !prefsWindow(); i++) await sleep(100);
+    const win = prefsWindow();
+    if (!win) throw new Error('preferences window did not open');
+    await sleep(2000);
+    const title = win.get_title();
+    win.delete(global.get_current_time());
+    await sleep(500);
+    return title;
   }
 
   async _overview(show) {
@@ -233,12 +521,12 @@ export default class SmokeDriver extends Extension {
   }
 
   _expectVisible(expected) {
+    const sl = Main.overview.searchLight;
     const actual = Boolean(
-      Main.overview.searchLight?.mainContainer?.visible &&
-        Main.overview.searchLight.mainContainer.opacity > 0,
+      sl?.mainContainer?.visible && sl.mainContainer.opacity > 0,
     );
-    if (actual !== expected) {
-      const sl = Main.overview.searchLight;
+    const hidden = !sl?.mainContainer?.visible && !sl?._clickCatcher?.visible;
+    if (expected ? !actual : !hidden) {
       throw new Error(
         `search light visible=${actual}, expected ${expected} ` +
           `(overview.visible=${Main.overview.visible} inOverview=${sl?._inOverview} ` +

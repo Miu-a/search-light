@@ -136,9 +136,34 @@ export default class SearchLightExt extends Extension {
       can_focus: true,
     });
 
+    this._clickCatcher = new St.Widget({ reactive: true, visible: false });
+    this._clickCatcher.add_constraint(
+      new Clutter.BindConstraint({
+        source: global.stage,
+        coordinate: Clutter.BindCoordinate.SIZE,
+      }),
+    );
+    this._clickCatcher.connectObject(
+      'button-press-event',
+      () => {
+        this._hideLater();
+        return Clutter.EVENT_STOP;
+      },
+      'touch-event',
+      (actor, event) => {
+        if (event.type() === Clutter.EventType.TOUCH_BEGIN) this._hideLater();
+        return Clutter.EVENT_STOP;
+      },
+      this,
+    );
+
     this.hide();
     this.container._delegate = this;
 
+    Main.layoutManager.addChrome(this._clickCatcher, {
+      affectsStruts: false,
+      trackFullscreen: false,
+    });
     Main.layoutManager.addChrome(this.mainContainer, {
       affectsStruts: false,
       trackFullscreen: false,
@@ -165,6 +190,18 @@ export default class SearchLightExt extends Extension {
       this._onOverviewShowing.bind(this),
       'hidden',
       this._onOverviewHidden.bind(this),
+      'item-drag-begin',
+      () => {
+        this._dragging = true;
+        this._clickCatcher.hide();
+      },
+      'item-drag-end',
+      () => {
+        this._dragging = false;
+        this._clickCatcher.visible = this._visible;
+        if (this._hideAfterDrag) this.hide();
+        else this._onKeyFocusChanged();
+      },
       this,
     );
 
@@ -174,13 +211,15 @@ export default class SearchLightExt extends Extension {
       this,
     );
 
+    Main.panel._rightBox.connectObject(
+      'destroy',
+      () => this._loTimer?.shutdown(),
+      this,
+    );
+
     global.display.connectObject(
       'window-created',
-      () => {
-        if (this._visible) {
-          this.mainContainer.opacity = 0;
-        }
-      },
+      () => this._hideAtOnce(),
       this,
     );
 
@@ -208,9 +247,14 @@ export default class SearchLightExt extends Extension {
     this._remove_events();
     this._release_ui();
     this._visible = false;
+    this._dragging = false;
+    this._hideAfterDrag = false;
+    this._inOverview = false;
+    this._setUnredirect(true);
 
     Main.overview.disconnectObject(this);
     Shell.AppSystem.get_default().disconnectObject(this);
+    Main.panel._rightBox.disconnectObject(this);
     global.display.disconnectObject(this);
     if (Main.overview.searchLight === this) {
       delete Main.overview.searchLight;
@@ -259,6 +303,9 @@ export default class SearchLightExt extends Extension {
       this._background = null;
     }
 
+    Main.layoutManager.removeChrome(this._clickCatcher);
+    this._clickCatcher.destroy();
+    this._clickCatcher = null;
     Main.layoutManager.removeChrome(this.mainContainer);
     this.mainContainer.destroy();
     this.mainContainer = null;
@@ -418,8 +465,9 @@ export default class SearchLightExt extends Extension {
     this._updateCss();
     this._layout();
 
-    global.compositor.disable_unredirect();
+    this._setUnredirect(false);
 
+    this._clickCatcher.show();
     this.mainContainer.show();
     this.container.show();
     this._add_events();
@@ -453,10 +501,12 @@ export default class SearchLightExt extends Extension {
   }
 
   hide() {
-    if (this._isDraggingIcon()) {
+    if (this._dragging) {
       return;
     }
     this._visible = false;
+    this._hideAfterDrag = false;
+    this._clickCatcher.hide();
 
     this._cancelShowAnimation();
     this._remove_events();
@@ -476,15 +526,22 @@ export default class SearchLightExt extends Extension {
           if (!this._hiding) return;
           this._hiding = false;
           this.mainContainer.hide();
-          global.compositor.enable_unredirect();
+          this._setUnredirect(true);
         },
       });
     } else {
       this.mainContainer.opacity = 0;
       this.mainContainer.hide();
-      global.compositor.enable_unredirect();
+      this._setUnredirect(true);
     }
     // this._hidePopups();
+  }
+
+  _setUnredirect(enabled) {
+    if (Boolean(this._unredirectOff) === !enabled) return;
+    this._unredirectOff = !enabled;
+    if (enabled) global.compositor.enable_unredirect();
+    else global.compositor.disable_unredirect();
   }
 
   _cancelShowAnimation() {
@@ -492,31 +549,6 @@ export default class SearchLightExt extends Extension {
       this._hiTimer.cancel(this._animSeq);
       this._animSeq = null;
     }
-  }
-
-  _isDraggingIcon() {
-    // cancel all drag
-    let result = false;
-    try {
-      if (this._searchResults) {
-        let grid =
-          this._searchResults._content.first_child.first_child.child.child;
-        if (grid.style_class == 'grid-search-results') {
-          grid.get_children().forEach((c) => {
-            // console.log(`${c._name} ${c._draggable._dragState}`);
-            if (
-              c._draggable &&
-              c._draggable._dragState == 1 /* DragState.DRAGGING */
-            ) {
-              result = true;
-            }
-          });
-        }
-      }
-    } catch (err) {
-      console.log(err);
-    }
-    return result;
   }
 
   _layout() {
@@ -636,7 +668,7 @@ export default class SearchLightExt extends Extension {
       Main.overview._hide = Main.overview.hide;
     }
     Main.overview.hide = () => {
-      this.mainContainer.opacity = 0;
+      this._hideAtOnce();
       Main.overview._hide();
     };
 
@@ -660,7 +692,7 @@ export default class SearchLightExt extends Extension {
     }
     this._searchResults.activateDefault = () => {
       // hide window immediately when activated
-      this.mainContainer.opacity = 0;
+      this._hideAtOnce();
       this._searchResults._activateDefault();
     };
 
@@ -904,11 +936,8 @@ export default class SearchLightExt extends Extension {
     this._inOverview = false;
   }
 
-  _onAppStateChanged(st) {
-    this._lastAppState = st;
-    if (this._visible) {
-      this.mainContainer.opacity = 0;
-    }
+  _onAppStateChanged(appSystem, app) {
+    if (app.state === Shell.AppState.STARTING) this._hideAtOnce();
   }
 
   _hidePopups() {
@@ -940,6 +969,21 @@ export default class SearchLightExt extends Extension {
     }
   }
 
+  _hideAtOnce() {
+    if (!this._visible) return;
+    this.mainContainer.opacity = 0;
+    this._hideAfterDrag = this._dragging;
+    this._hideLater();
+  }
+
+  _hideLater() {
+    this._hideIdle ??= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      this._hideIdle = null;
+      this.hide();
+      return GLib.SOURCE_REMOVE;
+    });
+  }
+
   _onKeyFocusChanged() {
     if (!this._entry) return;
     let focus = global.stage.get_key_focus();
@@ -957,11 +1001,7 @@ export default class SearchLightExt extends Extension {
         this._hidePopups();
       }
 
-      this._hideIdle ??= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-        this._hideIdle = null;
-        this.hide();
-        return GLib.SOURCE_REMOVE;
-      });
+      this._hideLater();
     }
 
     // hide window immediately when activated
@@ -969,7 +1009,7 @@ export default class SearchLightExt extends Extension {
       if (!focus._activate) {
         focus._activate = focus.activate;
         focus.activate = () => {
-          this.mainContainer.opacity = 0;
+          this._hideAtOnce();
           focus._activate();
         };
       }

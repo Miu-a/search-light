@@ -1,0 +1,9 @@
+# monitors: 2
+# The monitor list in the preferences names each monitor once, also after the
+# monitors change while the preferences are open.
+state ACTIVE
+monitor-list 2
+monitors 1
+monitor-list 2
+monitors 2
+monitor-list 2

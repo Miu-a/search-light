@@ -57,6 +57,7 @@ export const MonitorsConfig = GObject.registerClass(
         }
 
         const [, monitors, logicalMonitors] = resources;
+        this._monitors = [];
         let index = 0;
         for (const monitor of monitors) {
           const [monitorSpecs, , props] = monitor;

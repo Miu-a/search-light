@@ -1,0 +1,35 @@
+# The popup stays open while an app icon is dragged out of it, the icon
+# reaches a drop target below, such as a dock or desktop icons, and the popup
+# closes after the drop.
+state ACTIVE
+overview hide
+wait 1000
+
+zone 100,700
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+press result-icon
+move 100,700
+visible true
+release
+zone drop
+wait 1000
+visible false
+
+# a drag dropped where nothing takes it keeps the popup open, and a click
+# outside closes it again
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+press result-icon
+move 1100,700
+visible true
+release
+wait 1000
+visible true
+click 1100,700
+wait 1000
+visible false

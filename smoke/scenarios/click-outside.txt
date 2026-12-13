@@ -1,5 +1,7 @@
-# Clicking outside the empty popup closes it without crashing the shell
-# (reported in upstream #170).
+# Clicking or tapping outside the popup closes it without crashing the
+# shell, with or without a search term, and the click does not reach what is
+# below; clicking inside or scrolling outside keeps it open (reported in
+# upstream #170).
 state ACTIVE
 overview hide
 wait 1000
@@ -8,6 +10,43 @@ key <Control><Super>space
 wait 1000
 visible true
 click 100,700
+wait 1000
+visible false
+
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+click search-entry
+wait 1000
+visible true
+scroll 100,700
+wait 1000
+visible true
+click 100,700
+wait 1000
+visible false
+
+# the top panel is outside the popup too
+key <Control><Super>space
+wait 1000
+visible true
+click 640,10
+wait 1000
+visible false
+menus closed
+click 640,10
+wait 1000
+menus open
+key Escape
+wait 1000
+menus closed
+
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+tap 100,700
 wait 1000
 visible false
 

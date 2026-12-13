@@ -4,6 +4,14 @@ state ACTIVE
 overview hide
 wait 1000
 
+# the shortcut closes the popup it opened
+key <Control><Super>space
+wait 1000
+visible true
+key <Control><Super>space
+wait 1000
+visible false
+
 set shortcut-search ['<Super>k']
 wait 500
 key <Control><Super>space

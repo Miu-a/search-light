@@ -13,19 +13,23 @@ mkdir -p "$ext_dir/$uuid" "$ext_dir/$driver"
 tar -C /src --exclude=.git --exclude=.review --exclude=smoke -cf - . | tar -C "$ext_dir/$uuid" -xf -
 glib-compile-schemas "$ext_dir/$uuid/schemas"
 cp /src/smoke/driver/* "$ext_dir/$driver/"
+mkdir -p "$HOME/.local/share/applications"
+cp /src/smoke/apps/* "$HOME/.local/share/applications/"
 
 export XDG_RUNTIME_DIR=/tmp/xdg
 mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 dbus-daemon --session --fork --address=unix:path=/tmp/system_bus
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/system_bus
 export SMOKE_OUT=$out SMOKE_SCENARIO=$scenario
+monitors=$(sed -n '1s/^# monitors: //p' "$scenario")
+monitor_args=$(for i in $(seq "${monitors:-1}"); do printf ' --virtual-monitor 1280x800'; done)
 
 status=0
 dbus-run-session -- sh -c "
   gsettings set org.gnome.shell enabled-extensions \"['$driver', '$uuid']\"
   gsettings set org.gnome.desktop.peripherals.keyboard repeat false
   gsettings set org.gnome.desktop.interface enable-hot-corners false
-  exec timeout 60 gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800
+  exec timeout 60 gnome-shell --headless --wayland --no-x11$monitor_args
 " > "$out/shell.log" 2>&1 || status=$?
 
 errors=$(grep -nE "extensions/$uuid/|non-existent keybinding \"external-grab|Unable to grab accelerator" "$out/shell.log" || true)

@@ -1,0 +1,9 @@
+# The shell shuts down before the delayed panel icon is created. The extension
+# creates the icon 1500 ms after enable, the last wait ends the scenario after
+# 1000 ms, so the shutdown comes while that timer is still pending.
+state ACTIVE
+extension disable
+state INACTIVE
+extension enable
+state ACTIVE
+wait 1000
