@@ -24,7 +24,7 @@ with the versions pinned in `package-lock.json`. To change ESLint, edit
 ## Smoke test
 
 `make smoke` runs every scenario in `smoke/scenarios/`, each in a fresh podman
-container with a headless GNOME Shell 51.1 (Fedora 45). `podman run --rm` removes
+container with a headless GNOME Shell 51 (Fedora 45). `podman run --rm` removes
 the container when the scenario ends; only the image stays cached. The container
 has no network, no capabilities, SELinux on, and the source mounted read-only.
 Your user maps to the image's `tester` user (uid 1000), so the run works under any
