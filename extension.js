@@ -123,6 +123,16 @@ export default class SearchLightExt extends Extension {
       () => {
         this._updateBlurredBackground();
       },
+      'changed::picture-uri-dark',
+      () => this._updateBlurredBackground(),
+      this,
+    );
+    this._interfaceSettings = new Gio.Settings({
+      schema_id: 'org.gnome.desktop.interface',
+    });
+    this._interfaceSettings.connectObject(
+      'changed::color-scheme',
+      () => this._updateBlurredBackground(),
       this,
     );
 
@@ -281,6 +291,8 @@ export default class SearchLightExt extends Extension {
 
     this._desktopSettings.disconnectObject(this);
     this._desktopSettings = null;
+    this._interfaceSettings.disconnectObject(this);
+    this._interfaceSettings = null;
 
     if (this.accel) {
       this.accel.disable();
@@ -296,12 +308,8 @@ export default class SearchLightExt extends Extension {
     this._removeProviders();
     this._providers = null;
 
-    if (this._background) {
-      if (this._background.get_parent()) {
-        this._background.get_parent().remove_child(this._background);
-      }
-      this._background = null;
-    }
+    this._background = null;
+    this._blurEffect = null;
 
     Main.layoutManager.removeChrome(this._clickCatcher);
     this._clickCatcher.destroy();
@@ -369,20 +377,27 @@ export default class SearchLightExt extends Extension {
   }
 
   _updateBlurredBackground() {
-    this.desktop_background = this._desktopSettings.get_string('picture-uri');
+    const dark =
+      this._interfaceSettings.get_string('color-scheme') === 'prefer-dark';
+    this.desktop_background =
+      (dark && this._desktopSettings.get_string('picture-uri-dark')) ||
+      this._desktopSettings.get_string('picture-uri');
     
-    let uuid = GLib.get_user_name();
-    this.desktop_background_blurred = `/tmp/searchlight-${uuid}-bg-blurred.jpg`;
+    this.desktop_background_blurred = GLib.build_filenamev([
+      GLib.get_user_runtime_dir(),
+      'searchlight-bg-blurred.jpg',
+    ]);
 
     if (this.blur_background) {
-      //   let color = this.background_color || [0, 0, 0, 0.5];
-      //   let bg = this._desktopSettings.get_string('picture-uri');
-      //   let a = Math.floor(100 - color[3] * 100);
-      //   let rgb = this._style.hex(color);
-      // 	 let cmd = `convert -scale 10% -blur 0x2.5 -resize 200% -fill "${rgb}" -tint ${a} "${bg}" ${this.desktop_background_blurred}`;
-      let cmd = `convert -scale 10% -blur 0x2.5 -resize 200% "${this.desktop_background}" ${this.desktop_background_blurred}`;
+      const magick = GLib.find_program_in_path('magick') ? 'magick' : 'convert';
+      let cmd = `${magick} "${this.desktop_background}" -scale 10% -blur 0x2.5 -resize 200% "${this.desktop_background_blurred}"`;
       console.log(cmd);
-      trySpawnCommandLine(cmd);
+      try {
+        trySpawnCommandLine(cmd);
+      } catch (e) {
+        console.warn(`[search-light] cannot blur the background: ${e.message}`);
+        this.desktop_background_blurred = null;
+      }
     }
   }
 

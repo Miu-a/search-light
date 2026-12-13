@@ -3,7 +3,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-const CustomStylesPath = '/tmp';
 
 export let Style = class {
   constructor() {
@@ -45,7 +44,12 @@ export let Style = class {
     if (fn) {
       theme.unload_stylesheet(fn);
     } else {
-      fn = Gio.File.new_for_path(`${CustomStylesPath}/${name}_${this.uId}.css`);
+      fn = Gio.File.new_for_path(
+        GLib.build_filenamev([
+          GLib.get_user_runtime_dir(),
+          `${name}_${this.uId}.css`,
+        ]),
+      );
       this.styles[name] = fn;
     }
 

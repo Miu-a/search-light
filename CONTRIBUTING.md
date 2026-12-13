@@ -54,6 +54,10 @@ A scenario is one step per line, `#` starts a comment:
 | `monitor-list 2` | wait up to 5 s for the next update of the monitor list the preferences show, then assert how many monitors it holds |
 | `press result-icon` / `move 100,700` / `release` | press the mouse button on a target, move there with the button held, release it |
 | `app org.gnome.Calculator.desktop running` | wait up to 30 s for an app state: `stopped`, `starting` or `running` |
+| `gset org.gnome.desktop.interface color-scheme 'prefer-dark'` | set a key of another GSettings schema, such as the wallpaper or the color scheme |
+| `blurred file:///usr/share/backgrounds/smoke-dark.png` | wait up to 5 s for the extension to blur this wallpaper, checked by the color of the blurred image; the image ships `smoke-light.png` and `smoke-dark.png` |
+| `backdrop light` / `backdrop dark` | assert whether the popup background renders light (160 or more) or dark (64 or less), read from a screenshot pixel |
+| `styles` | assert that the stylesheets the extension generates live in the user runtime directory |
 | `unredirect 1` | assert how many times the extension has turned off unredirect for fullscreen windows without turning it back on |
 | `type calc` | type text |
 | `wait 1000` | wait in milliseconds |

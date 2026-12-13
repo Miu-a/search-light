@@ -5,6 +5,11 @@ RUN dnf -y install --setopt=install_weak_deps=False \
       adwaita-icon-theme jq gnome-calculator \
   && dnf clean all
 
+RUN dnf -y install --setopt=install_weak_deps=False ImageMagick \
+  && dnf clean all \
+  && magick -size 64x64 xc:white /usr/share/backgrounds/smoke-light.png \
+  && magick -size 64x64 xc:black /usr/share/backgrounds/smoke-dark.png
+
 COPY --chmod=755 bwrap.sh /usr/bin/bwrap
 
 RUN useradd -m tester

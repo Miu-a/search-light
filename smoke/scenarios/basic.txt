@@ -4,6 +4,7 @@ wait 1000
 key <Control><Super>space
 wait 1000
 visible true
+styles
 type calc
 results Calculator
 screenshot 01-search.png

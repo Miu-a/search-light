@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -188,6 +189,14 @@ export default class SmokeDriver extends Extension {
           return await this._expectResult(arg);
         case 'set':
           return this._set(args[0], args.slice(1).join(' '));
+        case 'gset':
+          return this._gset(args[0], args[1], args.slice(2).join(' '));
+        case 'blurred':
+          return await this._expectBlurred(arg);
+        case 'styles':
+          return this._expectStyles();
+        case 'backdrop':
+          return await this._expectBackdrop(arg);
         case 'screenshot':
           return await this._screenshot(arg);
         default:
@@ -559,6 +568,89 @@ export default class SmokeDriver extends Extension {
     const settings = ext.stateObj.getSettings(ext.metadata['schema-id']);
     settings.set_value(key, GLib.Variant.parse(null, value, null, null));
     return `${key}=${value}`;
+  }
+
+  _gset(schema, key, value) {
+    new Gio.Settings({ schema_id: schema }).set_value(
+      key,
+      GLib.Variant.parse(null, value, null, null),
+    );
+    return `${schema} ${key}=${value}`;
+  }
+
+  _expectStyles() {
+    const files = Object.values(Main.overview.searchLight._style.styles);
+    const paths = files.map((file) => file.get_path());
+    const misplaced = paths.filter(
+      (path) => !path.startsWith(GLib.get_user_runtime_dir()),
+    );
+    if (!paths.length || misplaced.length) {
+      throw new Error(`stylesheets ${paths.join(', ')}`);
+    }
+    return paths.join(', ');
+  }
+
+  async _expectBlurred(source) {
+    const sl = Main.overview.searchLight;
+    const firstPixel = (path) => {
+      try {
+        return GdkPixbuf.Pixbuf.new_from_file(path).get_pixels()[0];
+      } catch {
+        return null;
+      }
+    };
+    const sourcePixel = firstPixel(Gio.File.new_for_uri(source).get_path());
+    const blurred = () => {
+      const pixel = firstPixel(sl.desktop_background_blurred);
+      return (
+        sl.desktop_background === source &&
+        sl.desktop_background_blurred?.startsWith(GLib.get_user_runtime_dir()) &&
+        pixel !== null &&
+        Math.abs(pixel - sourcePixel) < 32
+      );
+    };
+    for (let i = 0; i < 50 && !blurred(); i++) await sleep(100);
+    if (!blurred()) {
+      throw new Error(
+        `blurred ${sl.desktop_background} into ${sl.desktop_background_blurred}, expected ${source}`,
+      );
+    }
+    return source;
+  }
+
+  async _expectBackdrop(expected) {
+    const bg = Main.overview.searchLight?._background;
+    if (!bg?.mapped) throw new Error('popup background is not shown');
+    const [x, y] = bg.get_transformed_position();
+    const [w, h] = bg.get_transformed_size();
+    const stream = Gio.MemoryOutputStream.new_resizable();
+    await new Promise((resolve, reject) =>
+      new Shell.Screenshot().screenshot_area(
+        Math.round(x + 4),
+        Math.round(y + h / 2),
+        1,
+        1,
+        stream,
+        (shooter, res) => {
+          try {
+            shooter.screenshot_area_finish(res);
+            resolve();
+          } catch (e) {
+            reject(e);
+          }
+        },
+      ),
+    );
+    stream.close(null);
+    const pixbuf = GdkPixbuf.Pixbuf.new_from_stream(
+      Gio.MemoryInputStream.new_from_bytes(stream.steal_as_bytes()),
+      null,
+    );
+    const value = pixbuf.get_pixels()[0];
+    if (expected === 'light' ? value < 160 : value > 64) {
+      throw new Error(`popup background is ${value}, expected ${expected}`);
+    }
+    return `${value} in ${Math.round(w)}x${Math.round(h)}`;
   }
 
   async _screenshot(name) {

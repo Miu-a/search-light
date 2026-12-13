@@ -32,7 +32,7 @@ dbus-run-session -- sh -c "
   exec timeout 60 gnome-shell --headless --wayland --no-x11$monitor_args
 " > "$out/shell.log" 2>&1 || status=$?
 
-errors=$(grep -nE "extensions/$uuid/|non-existent keybinding \"external-grab|Unable to grab accelerator" "$out/shell.log" || true)
+errors=$(grep -nE "extensions/$uuid/|non-existent keybinding \"external-grab|Unable to grab accelerator|convert command is deprecated" "$out/shell.log" || true)
 
 if [ ! -f "$out/result.json" ]; then
   echo "FAIL: no result, gnome-shell exited with status $status"
