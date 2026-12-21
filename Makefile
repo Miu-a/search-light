@@ -1,4 +1,9 @@
-GNOME_TARGET ?= 51
+GNOME ?= 48 49 50 51
+FEDORA = registry.fedoraproject.org/fedora
+BASE_48 = $(FEDORA):42@sha256:e78cd1a688cd079c23864f289a89a49a3f4ad66d817864e325e1d058310ee95c
+BASE_49 = $(FEDORA):43@sha256:540a478fc25d266a6c63f13050b6dfd6232e9937c8af9025e7eb3c4e6e7d8a51
+BASE_50 = $(FEDORA):44@sha256:d381f14286f97db2acefefdd60722eb7b9080f07aaf6a16ea4d495e4bb31a5d7
+BASE_51 = $(FEDORA):45@sha256:2d871ac436f240861970d3400262a3f6b8d7941f1c4993c64407a55dd9ea3a73
 
 all: build install lint
 
@@ -64,24 +69,26 @@ lint: lint-image
 	$(LINT_RUN) /lint/node_modules/.bin/eslint .
 
 check-metadata: lint-image
-	$(LINT_RUN) node lint/check-metadata.mjs metadata.json $(GNOME_TARGET)
+	$(LINT_RUN) node lint/check-metadata.mjs metadata.json $(GNOME)
 
 SMOKE_IMAGE = localhost/search-light-smoke
 SCENARIO ?= $(basename $(notdir $(wildcard smoke/scenarios/*.txt)))
 SHOTS ?= 0
 
 smoke-image:
-	podman build -q -t $(SMOKE_IMAGE) -f smoke/Containerfile smoke
+	$(foreach g,$(GNOME),podman build -q -t $(SMOKE_IMAGE):$(g) \
+		--build-arg BASE=$(BASE_$(g)) --build-arg GNOME=$(g) \
+		-f smoke/Containerfile smoke &&) true
 
 smoke: smoke-image
 	mkdir -p smoke/out
-	set -e; for s in $(SCENARIO); do \
-		echo "== $$s"; \
+	set -e; for g in $(GNOME); do for s in $(SCENARIO); do \
+		echo "== GNOME $$g $$s"; \
 		podman run --rm --network=none --cap-drop=all --security-opt=no-new-privileges \
 			-e SMOKE_SHOTS=$(SHOTS) \
 			--userns=keep-id:uid=1000,gid=1000 -v "$(CURDIR)":/src:ro,z -v "$(CURDIR)/smoke/out":/out:z \
-			$(SMOKE_IMAGE) sh /src/smoke/run.sh $$s; \
-	done
+			$(SMOKE_IMAGE):$$g sh /src/smoke/run.sh $$s $$g; \
+	done; done
 
 xml-lint:
 	cd ui ; \

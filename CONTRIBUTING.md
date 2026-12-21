@@ -2,9 +2,10 @@ https://developer.gnome.org/documentation/tutorials/search-provider.html
 
 ## Checks
 
-`make test` runs `make check` and `make smoke`. GitHub Actions runs it on every
-push and pull request (`.github/workflows/test.yml`) and uploads `smoke/out/` when
-it fails.
+`make test` runs `make check` and `make smoke` for every GNOME Shell version in
+`GNOME` (default in `Makefile`: 48, 49, 50 and 51). `make test GNOME=48` checks
+one version. GitHub Actions runs one job per version on every push and pull
+request (`.github/workflows/test.yml`) and uploads `smoke/out/` when a job fails.
 
 `make check` runs both static checks inside a podman container. The container has
 no network, a read-only root, and the source mounted read-only, so nothing is
@@ -13,8 +14,7 @@ installed on your machine. You only need `podman` and `make` on the host.
 - `make lint` runs ESLint (`eslint.config.mjs`, `eslint:recommended` rules only;
   formatting belongs to prettier).
 - `make check-metadata` validates `metadata.json` and fails unless `shell-version`
-  contains `GNOME_TARGET` (default in `Makefile`). Override it with
-  `make check-metadata GNOME_TARGET=50`.
+  contains every version in `GNOME`.
 
 The lint image (`localhost/search-light-lint`) is built from `lint/Containerfile`
 with the versions pinned in `package-lock.json`. To change ESLint, edit
@@ -24,7 +24,10 @@ with the versions pinned in `package-lock.json`. To change ESLint, edit
 ## Smoke test
 
 `make smoke` runs every scenario in `smoke/scenarios/`, each in a fresh podman
-container with a headless GNOME Shell 51 (Fedora 45). `podman run --rm` removes
+container with a headless GNOME Shell. Each version gets its own image,
+`localhost/search-light-smoke:<version>`, built on the Fedora release that ships
+it: 48 on Fedora 42, 49 on 43, 50 on 44 and 51 on 45, each pinned by digest in
+the `Makefile`. `podman run --rm` removes
 the container when the scenario ends; only the image stays cached. The container
 has no network, no capabilities, SELinux on, and the source mounted read-only.
 Your user maps to the image's `tester` user (uid 1000), so the run works under any
@@ -52,7 +55,7 @@ A scenario is one step per line, `#` starts a comment:
 | `launch smoke-background.desktop` / `quit org.gnome.Calculator.desktop` | start or quit an app by its desktop file id; `smoke/apps/` holds test apps |
 | `monitors 2` | turn the first N virtual monitors on, side by side, and the rest off; a scenario starts with more monitors when its first line is `# monitors: 2` |
 | `monitor-list 2` | wait up to 5 s for the next update of the monitor list the preferences show, then assert how many monitors it holds |
-| `press result-icon` / `move 100,700` / `release` | press the mouse button on a target, move there with the button held, release it |
+| `press result-icon` / `move 100,700` / `release` | press the mouse button on a target once it stops moving, move there with the button held, release it |
 | `app org.gnome.Calculator.desktop running` | wait up to 30 s for an app state: `stopped`, `starting` or `running` |
 | `gset org.gnome.desktop.interface color-scheme 'prefer-dark'` | set a key of another GSettings schema, such as the wallpaper or the color scheme |
 | `blurred file:///usr/share/backgrounds/smoke-dark.png` | wait up to 5 s for the extension to blur this wallpaper, checked by the color of the blurred image; the image ships `smoke-light.png` and `smoke-dark.png` |
@@ -70,7 +73,8 @@ A scenario is one step per line, `#` starts a comment:
 A `wait 1000` after an action lets the popup animation finish. A wait that
 depends on a timer in the extension says so in a comment next to it.
 
-`make smoke SCENARIO=name` runs only `smoke/scenarios/name.txt`. The `shutdown`
+`make smoke SCENARIO=name` runs only `smoke/scenarios/name.txt`, and
+`make smoke GNOME=48 SCENARIO=name` runs it on one version. The `shutdown`
 scenario ends with the popup open, so the shell shuts down around it.
 
 Screenshots need `make smoke SHOTS=1`. GNOME 51 encodes images through glycin,

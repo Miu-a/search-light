@@ -2,7 +2,7 @@
 set -eu
 
 scenario=/src/smoke/scenarios/${1:-basic}.txt
-out=/out/$(date +%Y%m%d-%H%M%S)-${1:-basic}
+out=/out/$(date +%Y%m%d-%H%M%S)-gnome${2:-51}-${1:-basic}
 mkdir -p "$out"
 echo "artifacts: smoke/out/${out#/out/}"
 uuid=search-light@icedman.github.com

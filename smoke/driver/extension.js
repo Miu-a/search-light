@@ -312,9 +312,15 @@ export default class SmokeDriver extends Extension {
   }
 
   async _buttonDown(target) {
-    const [x, y] = this._point(target);
-    this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
-    await sleep(300);
+    // search results can still move into place, as on GNOME 48
+    let x, y;
+    for (let i = 0; i < 10; i++) {
+      [x, y] = this._point(target);
+      this._pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+      await sleep(300);
+      const [nx, ny] = this._point(target);
+      if (nx === x && ny === y) break;
+    }
     this._pointer.notify_button(
       GLib.get_monotonic_time(),
       Clutter.BUTTON_PRIMARY,
