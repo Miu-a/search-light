@@ -7,8 +7,8 @@
         <attribute name="action">prefs.open-readme</attribute>
       </item>
       <item>
-        <attribute name="label" translatable="yes">Buy me a coffee</attribute>
-        <attribute name="action">prefs.open-buy-coffee</attribute>
+        <attribute name="label" translatable="yes">Support on Ko-fi</attribute>
+        <attribute name="action">prefs.open-donate</attribute>
       </item>
       <item>
         <attribute name="label" translatable="yes">Report a Bug</attribute>
@@ -18,19 +18,6 @@
         <attribute name="label" translatable="yes">License</attribute>
         <attribute name="action">prefs.open-license</attribute>
       </item>
-      <!--
-      <submenu>
-        <attribute name="label" translatable="yes">Donate</attribute>
-        <item>
-          <attribute name="label">GitHub</attribute>
-          <attribute name="action">prefs.donate-github</attribute>
-        </item>
-        <item>
-          <attribute name="label">Ko-fi</attribute>
-          <attribute name="action">prefs.donate-kofi</attribute>
-        </item>
-      </submenu>
-      -->
     </section>
   </menu>
   <object class="GtkMenuButton" id="info_menu">

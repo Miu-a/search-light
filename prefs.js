@@ -66,8 +66,8 @@ export default class Preferences extends ExtensionPreferences {
         link: 'https://github.com/icedman/search-light',
       },
       {
-        name: 'open-buy-coffee',
-        link: 'https://www.buymeacoffee.com/icedman',
+        name: 'open-donate',
+        link: 'https://ko-fi.com/miua_',
       },
       {
         name: 'open-license',
@@ -110,7 +110,7 @@ export default class Preferences extends ExtensionPreferences {
     if (builder.get_object('qr')) {
       builder
         .get_object('qr')
-        .set_from_file(`${UIFolderPath}/images/qr_icedman.png`);
+        .set_from_file(`${UIFolderPath}/images/qr_kofi.png`);
     }
 
     // builder.get_object("providers-group").visible = false;
