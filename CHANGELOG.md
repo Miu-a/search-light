@@ -1,4 +1,53 @@
-## ROADMAP
+# Changelog
+
+## Unreleased
+
+The first release of the fork, compared with Search Light by icedman in
+December 2026.
+
+### Added
+
+* Support for GNOME Shell 51, based on pull requests to the original project by
+  juanresendiz813, HackerShohag and Yirgacheffe-SO.
+* Automated tests on GNOME Shell 48, 49, 50 and 51.
+* The result of a typed expression in the first row. Return or a click copies it.
+* A color picker with opacity for every color.
+* Blur strength, and a background color of its own while the blur is on.
+* A button that resets a page of the preferences to its defaults.
+
+### Changed
+
+* The background blur covers the windows and the wallpaper behind the popup.
+  ImageMagick is no longer needed.
+* The preferences show the default shortcut, Ctrl+Super+Space, and clearing it
+  turns it off.
+* The background is 90% opaque and the corners are rounded by default. The
+  corner radius is in pixels.
+* The preferences are grouped by what they change. Rows without an effect are
+  greyed out.
+* Monochrome turns every color into shades of one color, Tint keeps the colors
+  and adds one.
+* The panel icon is new and follows the icon color.
+* A click or a tap outside the popup only closes it and does not reach the window
+  below. Dragging a result keeps the popup open until the drop.
+
+### Fixed
+
+* A click outside the empty search box could crash the shell, and so could
+  shutting it down.
+* The popup stayed on screen when it was closed while still opening, and the
+  shortcut stopped working.
+* Holding the shortcut opened and closed the popup over and over.
+* The popup stayed open after launching an app that opens no window.
+* The preferences listed monitors twice and reset the preferred monitor.
+
+### Removed
+
+* Blur sigma and blur brightness, which had no effect.
+
+# Search Light by icedman
+
+The releases below come from the original project.
 
 ## release 38
 

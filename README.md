@@ -1,68 +1,75 @@
-<br/>
-<p align="center">
-  <h3 align="center">Search Light</h3>
+# Search Light
 
-  <p align="center">
-    A GNOME Shell 42+ Extension
-    <br/>
-    <br/>
-  </p>
-</p>
+Search apps, files and settings in a popup over your windows, without opening the
+GNOME overview. Works on GNOME Shell 48, 49, 50 and 51.
 
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/miua_)
+[![Tests](https://github.com/Miu-a/search-light/actions/workflows/test.yml/badge.svg)](https://github.com/Miu-a/search-light/actions/workflows/test.yml) [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/miua_)
 
-![Contributors](https://img.shields.io/github/contributors/icedman/search-light?color=dark-green) ![Forks](https://img.shields.io/github/forks/icedman/search-light?style=social) ![Stargazers](https://img.shields.io/github/stars/icedman/search-light?style=social) ![Issues](https://img.shields.io/github/issues/icedman/search-light) ![License](https://img.shields.io/github/license/icedman/search-light) 
+This is a fork of [Search Light](https://github.com/icedman/search-light) by
+icedman. The [changelog](CHANGELOG.md) lists what is different.
 
-![First Release](https://raw.githubusercontent.com/icedman/search-light/main/screenshots/Screenshot%20from%202022-11-03%2011-53-28.png)
+## Features
 
+* The search of the GNOME overview, with all its results, in a popup
+* The result of a typed expression in the first row
+* Background blur of the windows and the wallpaper behind the popup
+* Colors with opacity, rounded corners, borders, text size and window effects
+* A choice of monitor, or the one with the mouse pointer
 
-This is a Gnome Shell extension that takes the apps search widget out of Overview. Like the macOS spotlight, or Alfred.
+## Usage
 
-### Notice
+Press **Ctrl+Super+Space** to open the popup, and type. Super is the key with the
+Windows or Command logo. You can change the shortcut, or add a second one, in the
+preferences.
 
-* Gnome 48 ready for testing
-* Gnome 47 and prior will now be numer gnome-47 branch
-* Gnome 46 port is ready for testing
-* Gnome 45 port is ready for testing
-* Gnome 44 and prior will be under g44 branch
+The same shortcut closes the popup, and so do Escape and a click or tap anywhere
+outside it. That click only closes the popup; it does not reach the window or panel
+below.
 
-### Features
+### Calculator
 
-* Popup search box
-* Colors, background, borders customization
-* Blurred background
-* Multi-monitor support
+Type an expression such as `12+2` or `(3+4)*2^3` to see its result. Return or a
+click on the result copies it to the clipboard. The extension never reads the
+clipboard.
 
-## Blurred background
+Use `+`, `-`, `*`, `/`, `^`, `%` and parentheses. A percentage after a plus or a
+minus counts from the number before it, so `200+10%` is 220.
 
-Background Blur in the preferences blurs the wallpaper and the windows behind the search box. Lower Blur Strength or the opacity of Color with Blur to see more of it.
+### Background blur
 
-### Installation
+Turn on Background Blur in the preferences. To see more of what is behind the
+popup, lower Blur Strength or the opacity of Color with Blur.
 
-Manual Installation: 
-- Clone this repo
+## Installation
+
+You need `git`, `make`, `zip` and `gnome-extensions`.
+
 ```bash
-$ git clone https://github.com/icedman/search-light
-```
-- Use the `Makefile` to build and install
-```bash 
-$ cd search-light
-$ make
+git clone https://github.com/Miu-a/search-light
+cd search-light
+make publish
+gnome-extensions install --force search-light@icedman.github.com.zip
 ```
 
-From Gnome Extensions Repository
+Log out and back in, then turn the extension on:
 
-Visit [repository](https://extensions.gnome.org/extension/5489/search-light/)
+```bash
+gnome-extensions enable search-light@icedman.github.com
+```
 
-### Keybinding
+## Contributing
 
-Ctrl+Cmd+Space (change at the preference page)
-Cmd - your Windows logo, or the command logo on mac. Linux also calls this the 'Super' key.
+[CONTRIBUTING.md](CONTRIBUTING.md) describes the checks and the smoke tests.
 
-The same shortcut closes the popup, and so do Escape and a click or tap
-anywhere outside it. That click only closes the popup; it does not reach the
-window or panel below.
+## Credits
 
-### Credits
+* [Search Light](https://github.com/icedman/search-light) by icedman, the original
+  project
+* [Blur my Shell](https://github.com/aunetx/blur-my-shell), the shader effects
+* [Dash to Dock](https://github.com/micheleg/dash-to-dock), the list of monitors
+* [Caffeine](https://github.com/eonpatapon/gnome-shell-extension-caffeine), the
+  shortcut editor
 
-Blur-My-Shell for background blurring code.
+## License
+
+[GPL-3.0](LICENSE)
