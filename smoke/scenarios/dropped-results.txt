@@ -1,0 +1,26 @@
+# A search cancelled halfway leaves GNOME Shell pointing at a destroyed result.
+# Neither closing the popup nor typing on may touch it.
+state ACTIVE
+overview hide
+
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+wait 500
+drop-results
+key Escape
+wait 1000
+visible false
+
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+wait 500
+drop-results
+type +
+wait 1000
+key Escape
+wait 1000
+visible false

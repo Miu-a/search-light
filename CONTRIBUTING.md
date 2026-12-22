@@ -74,6 +74,7 @@ A scenario is one step per line, `#` starts a comment:
 | `wait 1000` | wait in milliseconds |
 | `visible true` / `visible false` | assert the popup state |
 | `results Calculator` | wait up to 5 s for a search result with this text |
+| `drop-results` | destroy the search results and leave GNOME Shell pointing at the first one, as a cancelled search does |
 | `answer 14` / `answer none` | assert the result in the calculator row, or that the row is hidden |
 | `clipboard 14` | assert the text in the clipboard |
 | `set window-effect 1` | write a GSettings key of the extension |

@@ -686,6 +686,7 @@ export default class SearchLightExt extends Extension {
         this._copyResult();
         return;
       }
+      this._forgetDestroyedResult();
       // hide window immediately when activated
       this._hideAtOnce();
       this._searchResults._activateDefault();
@@ -710,6 +711,7 @@ export default class SearchLightExt extends Extension {
         this.container.set_size(this.width, this.height);
         this.mainContainer.set_size(this.width, this.height);
         this._calculator.update(this._search._text.text);
+        this._forgetDestroyedResult();
         // Return belongs to the first row
         this._searchResults.highlightDefault(!this._calculator.visible);
         this._search.show();
@@ -719,9 +721,20 @@ export default class SearchLightExt extends Extension {
     this._search._text.get_parent().grab_key_focus();
   }
 
+  // a cancelled search destroys its results, but GNOME Shell keeps pointing at
+  // the first one and touches it when the entry loses the focus
+  _forgetDestroyedResult() {
+    let results = this._searchResults;
+    let exists = results._providers.some(
+      ({ display }) => display.getFirstResult() === results._defaultResult,
+    );
+    if (!exists) results._defaultResult = null;
+  }
+
   _release_ui() {
     this._calculator.hide();
     if (this._entry) {
+      this._forgetDestroyedResult();
       if (this._entry.get_parent()) {
         this._entry.get_parent().remove_child(this._entry);
       }

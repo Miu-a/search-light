@@ -187,6 +187,9 @@ export default class SmokeDriver extends Extension {
           return this._expectVisible(arg === 'true');
         case 'results':
           return await this._expectResult(arg);
+        case 'drop-results':
+          Main.overview.searchLight._searchResults._clearDisplay();
+          return '';
         case 'answer':
           return this._expectAnswer(arg);
         case 'clipboard':
