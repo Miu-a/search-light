@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<interface domain="blur-my-shell@aunetx">
+<interface>
   <menu id="info_menu_model">
     <section>
       <item>
@@ -24,5 +24,4 @@
     <property name="menu-model">info_menu_model</property>
     <property name="icon-name">heart-filled-symbolic</property>
   </object>
-  <object class="AdwPreferencesPage" id="menu_util"/>
 </interface>

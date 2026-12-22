@@ -19,7 +19,6 @@ export default class Preferences extends ExtensionPreferences {
     let iconTheme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default());
     let UIFolderPath = `${this.path}/ui`;
     iconTheme.add_search_path(`${UIFolderPath}/icons`);
-    // ExtensionUtils.initTranslations(GETTEXT_DOMAIN);
   }
 
   find(n, name) {
@@ -38,13 +37,6 @@ export default class Preferences extends ExtensionPreferences {
   }
 
   addMenu(window, builder) {
-    // let menu_util = builder.get_object('menu_util');
-    // window.add(menu_util);
-
-    // let gwc = this.find(window, 'GtkWindowControls');
-    // gwc.visible = false;
-    // console.log(gwc);
-
     let headerbar = this.find(window, 'AdwHeaderBar');
     if (!headerbar) {
       return;
@@ -82,8 +74,6 @@ export default class Preferences extends ExtensionPreferences {
       );
       actionGroup.add_action(act);
     });
-
-    // window.remove(menu_util);
   }
 
   fillPreferencesWindow(window) {
@@ -107,13 +97,9 @@ export default class Preferences extends ExtensionPreferences {
     window.add(builder.get_object('appearance'));
     window.set_search_enabled(true);
 
-    if (builder.get_object('qr')) {
-      builder
-        .get_object('qr')
-        .set_from_file(`${UIFolderPath}/images/qr_kofi.png`);
-    }
-
-    // builder.get_object("providers-group").visible = false;
+    builder
+      .get_object('qr')
+      .set_from_file(`${UIFolderPath}/images/qr_kofi.png`);
 
     let settings = this.getSettings(schemaId);
     let settingsKeys = SettingsKeys();

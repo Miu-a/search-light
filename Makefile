@@ -26,14 +26,7 @@ publish:
 	cp -r ui ./build
 	cp -r preferences ./build
 	cp -r effects ./build
-	cp README.md ./build
-	cp CHANGELOG.md ./build
 	cp -R schemas ./build
-	rm -rf ./build/_*.js
-	rm -rf ./build/utils.js
-	rm -rf ./build/drawing.js
-	rm -rf ./build/chamfer.js
-	rm -rf ./build/imports_*
 	rm -rf ./*.zip
 	cd build ; \
 	zip -qr ../search-light@icedman.github.com.zip .

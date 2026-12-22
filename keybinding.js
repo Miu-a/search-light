@@ -38,8 +38,6 @@ export const KeyboardShortcuts = class {
       accelerator: accelerator,
       callback: callback,
     };
-
-    console.log(`Grabbed ${accelerator}`);
   }
 
   unlisten() {

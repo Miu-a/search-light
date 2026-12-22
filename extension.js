@@ -1,5 +1,7 @@
 /* extension.js
  *
+ * Based on Search Light by icedman, https://github.com/icedman/search-light
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 2 of the License, or
@@ -26,7 +28,6 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
-import { Timer } from './timer.js';
 import { Style } from './style.js';
 import { CalculatorRow } from './calculator.js';
 
@@ -55,12 +56,7 @@ export default class SearchLightExt extends Extension {
   enable() {
     this._style = new Style();
 
-    this._hiTimer = new Timer('hi-res timer');
-    this._hiTimer.initialize(15);
-
-    // for deferred or debounced runs
-    this._loTimer = new Timer('lo-res timer');
-    this._loTimer.initialize(750);
+    this._timeouts = {};
 
     this._settings = this.getSettings(schemaId);
     this._settingsKeys = SettingsKeys();
@@ -113,7 +109,6 @@ export default class SearchLightExt extends Extension {
       if (key.options) {
         this[`${name}_options`] = key.options;
       }
-      // console.log(`${name} ${key.value}`);
     });
 
     this.mainContainer = new SearchLight();
@@ -207,7 +202,7 @@ export default class SearchLightExt extends Extension {
 
     Main.panel._rightBox.connectObject(
       'destroy',
-      () => this._loTimer?.shutdown(),
+      () => this._clearTimeout('indicator'),
       this,
     );
 
@@ -219,20 +214,7 @@ export default class SearchLightExt extends Extension {
 
     Main.overview.searchLight = this;
 
-    let _providers = [];
-
-    // deferred startup for providers
-    let idx = 0;
-    _providers.forEach((p) => {
-      this._loTimer.runOnce(() => {
-        p.initialize();
-      }, idx * 5000);
-    });
-
-    this._loTimer.runOnce(() => {
-      this._createIndicator();
-    }, 1500);
-    this._updateProviders();
+    this._setTimeout('indicator', 1500, () => this._createIndicator());
     this._updateWindowEffect();
   }
 
@@ -253,38 +235,22 @@ export default class SearchLightExt extends Extension {
       delete Main.overview.searchLight;
     }
 
-    this._hiTimer?.shutdown();
-    this._loTimer?.shutdown();
-    this._hiTimer = null;
-    this._loTimer = null;
+    Object.keys(this._timeouts).forEach((name) => this._clearTimeout(name));
 
-    if (this._indicator) {
-      this._indicator.disconnectObject(this);
-      if (this._indicator.get_parent()) {
-        this._indicator.get_parent().remove_child(this._indicator);
-      }
-      this._indicator = null;
-    }
+    this._indicator?.destroy();
+    this._indicator = null;
 
     this._style.unloadAll();
     this._style = null;
 
     this._settingsKeys.disconnectSettings();
+    this._settingsKeys = null;
     this._settings = null;
 
-    if (this.accel) {
-      this.accel.disable();
-      delete this.accel;
-      this.accel = null;
-    }
-    if (this.accel2) {
-      this.accel2.disable();
-      delete this.accel2;
-      this.accel2 = null;
-    }
-
-    this._removeProviders();
-    this._providers = null;
+    this.accel.disable();
+    this.accel = null;
+    this.accel2.disable();
+    this.accel2 = null;
 
     this._background = null;
     this._backdrop = null;
@@ -301,6 +267,24 @@ export default class SearchLightExt extends Extension {
     this.container = null;
     this._calculator = null;
     this.windowEffect = null;
+  }
+
+  _setTimeout(name, delay, callback) {
+    this._clearTimeout(name);
+    this._timeouts[name] = GLib.timeout_add(
+      GLib.PRIORITY_DEFAULT,
+      delay,
+      () => {
+        delete this._timeouts[name];
+        callback();
+        return GLib.SOURCE_REMOVE;
+      },
+    );
+  }
+
+  _clearTimeout(name) {
+    if (this._timeouts[name]) GLib.source_remove(this._timeouts[name]);
+    delete this._timeouts[name];
   }
 
   _copyResult() {
@@ -326,12 +310,8 @@ export default class SearchLightExt extends Extension {
       this._toggle_search_light.bind(this),
       this,
     );
-    try {
-      Main.panel._rightBox.insert_child_at_index(this._indicator, 0);
-      this._indicator.visible = this.show_panel_icon;
-    } catch (err) {
-      console.log(err);
-    }
+    Main.panel._rightBox.insert_child_at_index(this._indicator, 0);
+    this._indicator.visible = this.show_panel_icon;
   }
 
   _createEffect(idx) {
@@ -358,8 +338,6 @@ export default class SearchLightExt extends Extension {
   }
 
   _updateWindowEffect() {
-    // this.window_effect = 2;
-    // this.window_effect_color = [1, 0, 0, 0.5];
     this.container.remove_effect_by_name('window-effect');
     let effect = this._createEffect(this.window_effect);
     if (effect) {
@@ -368,44 +346,7 @@ export default class SearchLightExt extends Extension {
     this.windowEffect = effect;
   }
 
-  _updateProviders() {
-    this._removeProviders();
-    this._providers = [];
-
-    let _search = Main.overview.searchController;
-    if (!_search) return;
-
-    // add providers here
-
-    if (_search.addProvider) {
-      this._providers.forEach((p) => {
-        _search.addProvider(p);
-      });
-    }
-  }
-
-  _removeProviders() {
-    if (!this._providers) {
-      return;
-    }
-
-    let _search = Main.overview.searchController;
-    if (!_search) return;
-
-    if (_search.removeProvider) {
-      this._providers.forEach((p) => {
-        _search.removeProvider(p);
-      });
-    }
-
-    this._providers = null;
-  }
-
   _setupBackground() {
-    if (this._background && this._background.get_parent()) {
-      this._background.get_parent().remove_child(this._background);
-    }
-
     this._backdrop = new Clutter.Actor();
     let blurred = new St.Widget({
       clip_to_allocation: true,
@@ -460,7 +401,7 @@ export default class SearchLightExt extends Extension {
     this._hiding = false;
     this._visible = true;
 
-    this._cancelShowAnimation();
+    this._clearTimeout('show');
     this._acquire_ui();
 
     this._updateCss();
@@ -474,8 +415,7 @@ export default class SearchLightExt extends Extension {
     this._add_events();
 
     // fixes the background size relative to text - after adjusting font size
-    this._animSeq = this._hiTimer.runOnce(() => {
-      this._animSeq = null;
+    this._setTimeout('show', 100, () => {
       this._layout();
       // animate after adjust so width+height are correct
       if (this._useAnimations) {
@@ -498,7 +438,7 @@ export default class SearchLightExt extends Extension {
         this.mainContainer.scale_y = 1.0;
         this.mainContainer.opacity = 255;
       }
-    }, 100);
+    });
   }
 
   hide() {
@@ -509,7 +449,7 @@ export default class SearchLightExt extends Extension {
     this._hideAfterDrag = false;
     this._clickCatcher.hide();
 
-    this._cancelShowAnimation();
+    this._clearTimeout('show');
     this._remove_events();
     this._release_ui();
 
@@ -535,7 +475,6 @@ export default class SearchLightExt extends Extension {
       this.mainContainer.hide();
       this._setUnredirect(true);
     }
-    // this._hidePopups();
   }
 
   _setUnredirect(enabled) {
@@ -543,13 +482,6 @@ export default class SearchLightExt extends Extension {
     this._unredirectOff = !enabled;
     if (enabled) global.compositor.enable_unredirect();
     else global.compositor.disable_unredirect();
-  }
-
-  _cancelShowAnimation() {
-    if (this._animSeq) {
-      this._hiTimer.cancel(this._animSeq);
-      this._animSeq = null;
-    }
   }
 
   _layout() {
@@ -561,19 +493,6 @@ export default class SearchLightExt extends Extension {
       600 + ((this.sw * this.scaleFactor) / 2) * (this.scale_width || 0);
     this.height =
       400 + ((this.sh * this.scaleFactor) / 2) * (this.scale_height || 0);
-
-    // initial height
-    // let padding = {
-    //   14: 14 * 2.5,
-    //   16: 16 * 2.4,
-    //   18: 18 * 2.2,
-    //   20: 20 * 2.0,
-    //   22: 22 * 1.8,
-    //   24: 24 * 1.6,
-    // };
-    // this.initial_height = padding[font_size] * this.scaleFactor;
-    // this.initial_height += font_size * 2 * this.scaleFactor;
-    // console.log(`${this.initial_height} ${this._entry.height}`);
 
     this.initial_height = this._entry.height + 4 * this.scaleFactor;
 
@@ -743,7 +662,6 @@ export default class SearchLightExt extends Extension {
     }
 
     if (this._search) {
-      this._removeProviders();
       this._search.hide();
       if (this._search.get_parent()) {
         this._search.get_parent().remove_child(this._search);
@@ -853,7 +771,6 @@ export default class SearchLightExt extends Extension {
       styles.push(`.panel-status-indicator-icon {${ss.join(' ')}}`);
     }
 
-    // console.log(styles);
     this._style.build('custom-search-light', styles);
   }
 
@@ -916,33 +833,9 @@ export default class SearchLightExt extends Extension {
     if (app.state === Shell.AppState.STARTING) this._hideAtOnce();
   }
 
-  _hidePopups() {
-    let popup = this._lastPopup;
-    this._lastPopup = null;
-    try {
-      if (!popup.close && popup._getTopMenu()) {
-        popup = popup._getTopMenu();
-      }
-
-      // elaborate way of hiding the popup
-      popup.opacity = 0;
-      this._hiTimer.runSequence([
-        {
-          func: () => {
-            popup.opacity = 0;
-          },
-          delay: 0,
-        },
-        {
-          func: () => {
-            popup._delegate.close(false);
-          },
-          delay: 250,
-        },
-      ]);
-    } catch (err) {
-      console.log(err);
-    }
+  _hidePopup(popup) {
+    popup.opacity = 0;
+    this._setTimeout('popup', 250, () => popup._delegate?.close(false));
   }
 
   _hideAtOnce() {
@@ -973,8 +866,7 @@ export default class SearchLightExt extends Extension {
         focus.style_class &&
         focus.style_class.includes('popup-menu')
       ) {
-        this._lastPopup = focus;
-        this._hidePopups();
+        this._hidePopup(focus);
       }
 
       this._hideLater();

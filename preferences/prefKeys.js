@@ -13,23 +13,17 @@ export let PrefKeys = class {
         name,
         key.default_value,
         key.widget_type,
-        key.key_maps,
-        key.test,
-        key.callback,
         key.options,
       );
     });
   }
 
-  setKey(name, default_value, widget_type, maps, test, callback, options) {
+  setKey(name, default_value, widget_type, options) {
     this._keys[name] = {
       name,
       default_value,
       widget_type,
       value: default_value,
-      maps: maps,
-      test: test,
-      callback,
       options,
       object: null,
     };
@@ -62,15 +56,7 @@ export let PrefKeys = class {
           settings.set_value(name, new GLib.Variant('(dddd)', value));
           break;
         }
-        case 'shortcut': {
-          settings.set_value(name, new GLib.Variant('as', value));
-          break;
-        }
       }
-    }
-
-    if (this._keys[name].callback) {
-      this._keys[name].callback(this._keys[name].value);
     }
   }
 
@@ -84,15 +70,6 @@ export let PrefKeys = class {
     let key = this._keys[name];
     this._loading = true;
     switch (key.widget_type) {
-      case 'json_array': {
-        key.value = [];
-        try {
-          key.value = JSON.parse(settings.get_string(name));
-        } catch {
-          // fail silently
-        }
-        break;
-      }
       case 'switch': {
         key.value = settings.get_boolean(name);
         key.object?.set_active(key.value);
@@ -112,10 +89,6 @@ export let PrefKeys = class {
         key.value = settings.get_value(name).deepUnpack();
         let [red, green, blue, alpha] = key.value;
         key.object?.set_rgba(new Gdk.RGBA({ red, green, blue, alpha }));
-        break;
-      }
-      case 'string': {
-        key.value = settings.get_string(name);
         break;
       }
       case 'shortcut': {
@@ -152,72 +125,42 @@ export let PrefKeys = class {
   }
 
   connectBuilder(builder) {
-    this._builderListeners = [];
-
-    this._builder = builder;
-    let self = this;
     let keys = this._keys;
     Object.keys(keys).forEach((name) => {
       let key = keys[name];
-      let signal_id = null;
       key.object = builder.get_object(key.name);
       if (!key.object) {
         return;
       }
 
       switch (key.widget_type) {
-        case 'json_array': {
-          // unimplemented
-          break;
-        }
         case 'switch': {
           key.object.set_active(key.default_value);
-          signal_id = key.object.connect('state-set', (w) => {
-            let value = w.get_active();
-            self.setValue(name, value);
-            if (key.callback) {
-              key.callback(value);
-            }
+          key.object.connect('state-set', (w) => {
+            this.setValue(name, w.get_active());
           });
           break;
         }
         case 'dropdown': {
-          signal_id = key.object.connect('notify::selected-item', (w) => {
-            let index = w.get_selected();
-            let value = key.maps && index in key.maps ? key.maps[index] : index;
-            self.setValue(name, value);
+          key.object.connect('notify::selected-item', (w) => {
+            this.setValue(name, w.get_selected());
           });
           break;
         }
         case 'scale': {
-          signal_id = key.object.connect('value-changed', (w) => {
-            let value = w.get_value();
-            self.setValue(name, value);
+          key.object.connect('value-changed', (w) => {
+            this.setValue(name, w.get_value());
           });
           break;
         }
         case 'color': {
-          signal_id = key.object.connect('color-set', (w) => {
+          key.object.connect('color-set', (w) => {
             let { red, green, blue, alpha } = w.get_rgba();
-            self.setValue(name, [red, green, blue, alpha]);
-          });
-          break;
-        }
-        case 'button': {
-          signal_id = key.object.connect('clicked', () => {
-            if (key.callback) {
-              key.callback();
-            }
+            this.setValue(name, [red, green, blue, alpha]);
           });
           break;
         }
       }
-
-      // when do we clean this up?
-      this._builderListeners.push({
-        source: key.object,
-        signal_id: signal_id,
-      });
     });
   }
 };

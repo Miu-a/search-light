@@ -12,20 +12,14 @@ void main() {
   cogl_color_out = texture2D(tex, cogl_tex_coord_in[0].st);
 }`;
 
-const sources = new Map();
-
 const sourceFor = (klass) => {
-  if (!sources.has(klass)) {
-    let source = PASSTHROUGH;
-    try {
-      const path = GLib.build_filenamev([EFFECTS_DIR, klass.shaderFile]);
-      source = new TextDecoder().decode(GLib.file_get_contents(path)[1]);
-    } catch (e) {
-      console.error(`[search-light] cannot load shader ${klass.shaderFile}: ${e}`);
-    }
-    sources.set(klass, source);
+  try {
+    const path = GLib.build_filenamev([EFFECTS_DIR, klass.shaderFile]);
+    return new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+  } catch (e) {
+    console.error(`[search-light] cannot load shader ${klass.shaderFile}: ${e}`);
+    return PASSTHROUGH;
   }
-  return sources.get(klass);
 };
 
 const splitMain = (source) => {

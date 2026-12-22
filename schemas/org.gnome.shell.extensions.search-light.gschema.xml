@@ -61,16 +61,6 @@
         <summary>Popup at Cursor</summary>
         <description></description>
     </key>
-    <key type="s" name="msg-to-pref">
-        <default>""</default>
-        <summary>MsgBus</summary>
-        <description>Preferences-Extension message bus</description>
-    </key>
-    <key type="s" name="msg-to-ext">
-        <default>""</default>
-        <summary>MsgBus</summary>
-        <description>Preferences-Extension message bus</description>
-    </key>
     <key type="b" name="blur-background">
         <default>false</default>
         <summary>Enable background blur</summary>
@@ -97,16 +87,6 @@
     <key type="b" name="show-panel-icon">
         <default>false</default>
         <summary>Show panel icon</summary>
-        <description></description>
-    </key>
-    <key type="b" name="unit-converter">
-        <default>false</default>
-        <summary>Show unit converter</summary>
-        <description></description>
-    </key>
-    <key type="b" name="currency-converter">
-        <default>false</default>
-        <summary>Show currency converter</summary>
         <description></description>
     </key>
     <key type="i" name="window-effect">

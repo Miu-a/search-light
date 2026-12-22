@@ -15,7 +15,6 @@ export const SettingsKeys = () => {
     'border-thickness': {
       default_value: 0,
       widget_type: 'dropdown',
-      test: { values: [0, 1, 2, 3] },
     },
     'border-color': {
       default_value: [1, 1, 1, 1],
@@ -36,11 +35,6 @@ export const SettingsKeys = () => {
     'preferred-monitor': {
       default_value: 0,
       widget_type: 'dropdown',
-      test: { values: [0, 1, 2] },
-    },
-    'msg-to-ext': {
-      default_value: '',
-      widget_type: 'string',
     },
     'secondary-shortcut-search': {
       default_value: [],
@@ -88,24 +82,13 @@ export const SettingsKeys = () => {
       default_value: [1, 1, 1, 1],
       widget_type: 'color',
     },
-    'unit-converter': {
-      default_value: false,
-      widget_type: 'switch',
-    },
-    'currency-converter': {
-      default_value: false,
-      widget_type: 'switch',
-    },
     'window-effect': {
       default_value: 0,
       widget_type: 'dropdown',
-      test: { values: [0, 1, 2] },
-      themed: true,
     },
     'window-effect-color': {
       default_value: [0.2, 0.5, 0.9, 0.3],
       widget_type: 'color',
-      themed: true,
     },
     'use-animations': {
       default_value: true,

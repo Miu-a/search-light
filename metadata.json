@@ -1,12 +1,10 @@
 {
   "name": "Search Light",
-  "description": "Take the apps search out of overview.",
+  "description": "Search apps, files and settings in a popup over your windows, without opening the overview.\n\nType an expression such as 12+2 to see its result. Return or a click on the result copies it to the clipboard. The extension never reads the clipboard.",
   "uuid": "search-light@icedman.github.com",
   "shell-version": [
     "48", "49", "50", "51"
   ],
   "url": "https://github.com/icedman/search-light",
-  "schema-id": "org.gnome.shell.extensions.search-light",
-  "gettext-domain": "search-light",
-  "version": 101
+  "schema-id": "org.gnome.shell.extensions.search-light"
 }
