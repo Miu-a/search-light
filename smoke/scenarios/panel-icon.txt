@@ -6,6 +6,12 @@ set show-panel-icon true
 # the extension creates the icon 1500 ms after enable
 wait 2000
 
+icon grey
+screenshot 01-icon.png
+set panel-icon-color (1.,0.,0.,1.)
+wait 500
+icon colored
+
 click panel-icon
 wait 1000
 visible true

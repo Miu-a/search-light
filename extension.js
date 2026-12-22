@@ -304,7 +304,9 @@ export default class SearchLightExt extends Extension {
     });
     let icon = new St.Icon({
       style_class: 'panel-status-indicator-icon',
-      gicon: new Gio.ThemedIcon({ name: 'search-symbolic' }),
+      gicon: Gio.icon_new_for_string(
+        `${this.path}/ui/icons/hicolor/scalable/actions/search-light-symbolic.svg`,
+      ),
     });
     icon.style = 'margin-top: 6px !important; margin-bottom: 6px !important;';
     this._indicator.set_child(icon);
