@@ -9,7 +9,7 @@ export const SettingsKeys = () => {
 
   settingsKeys.setKeys({
     'border-radius': {
-      default_value: 0,
+      default_value: 16,
       widget_type: 'scale',
     },
     'border-thickness': {
@@ -30,7 +30,7 @@ export const SettingsKeys = () => {
       widget_type: 'scale',
     },
     'background-color': {
-      default_value: [0, 0, 0, 0.5],
+      default_value: [0, 0, 0, 0.9],
       widget_type: 'color',
     },
     'preferred-monitor': {
@@ -58,13 +58,13 @@ export const SettingsKeys = () => {
       default_value: false,
       widget_type: 'switch',
     },
-    'blur-sigma': {
-      default_value: 30,
+    'blur-radius': {
+      default_value: 15,
       widget_type: 'scale',
     },
-    'blur-brightness': {
-      default_value: 0.6,
-      widget_type: 'scale',
+    'blur-color': {
+      default_value: [0, 0, 0, 0.5],
+      widget_type: 'color',
     },
     'font-size': {
       default_value: 0,

@@ -1,44 +1,40 @@
-# The blurred background follows the wallpaper of the current color scheme
-# and survives the extension being disabled and enabled, as the lock screen
-# does. A wallpaper path the blur command cannot take leaves the popup working
-# without the blurred image.
+# The background blur softens what is really behind the popup, windows
+# included, keeps the rounded corners and the background color, and survives
+# the extension being disabled and enabled, as the lock screen does.
 state ACTIVE
 overview hide
 gset org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/smoke-light.png'
-gset org.gnome.desktop.background picture-uri-dark 'file:///usr/share/backgrounds/smoke-dark.png'
-# the popup asks for the blurred image before the blur command has written it
+# a black square among the windows, behind the top edge of the popup
+zone 640,200
+set background-color (0.,0.,0.,0.)
 key <Control><Super>space
 wait 1000
 visible true
+behind sharp
+# the blur has a color of its own, which shows it by default
+set background-color (0.,0.,0.,1.)
+wait 500
+behind nothing
 set blur-background true
-blurred file:///usr/share/backgrounds/smoke-light.png
+wait 500
+behind blurred
+
+set blur-color (0.,0.,0.,0.)
 wait 500
 backdrop light
-key Escape
-wait 1000
-
-gset org.gnome.desktop.interface color-scheme 'prefer-dark'
-blurred file:///usr/share/backgrounds/smoke-dark.png
-key <Control><Super>space
-wait 1000
-visible true
+set blur-color (0.,0.,0.,1.)
+wait 500
+behind nothing
 backdrop dark
-# an open popup follows the new blurred image
-gset org.gnome.desktop.interface color-scheme 'default'
-blurred file:///usr/share/backgrounds/smoke-light.png
+backdrop corner light
+set border-radius 0.0
 wait 500
-backdrop light
+backdrop corner dark
 key Escape
 wait 1000
+visible false
 
-gset org.gnome.desktop.interface color-scheme 'prefer-dark'
-blurred file:///usr/share/backgrounds/smoke-dark.png
-# without a dark wallpaper the dark scheme blurs the light one
-gset org.gnome.desktop.background picture-uri-dark ''
-blurred file:///usr/share/backgrounds/smoke-light.png
-gset org.gnome.desktop.interface color-scheme 'default'
-blurred file:///usr/share/backgrounds/smoke-light.png
-
+set blur-color (0.,0.,0.,0.)
 lock
 state INACTIVE
 lock off
@@ -47,15 +43,9 @@ wait 1000
 key <Control><Super>space
 wait 1000
 visible true
-key Escape
-wait 1000
-visible false
-
-gset org.gnome.desktop.background picture-uri 'file:///x"y'
-wait 500
-key <Control><Super>space
-wait 1000
-visible true
+behind blurred
+type calc
+results Calculator
 key Escape
 wait 1000
 visible false

@@ -1,0 +1,21 @@
+# The background color and corner radius settings decide how much of the
+# wallpaper shows through the popup, and an open popup follows a change.
+state ACTIVE
+overview hide
+gset org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/smoke-light.png'
+key <Control><Super>space
+wait 1000
+visible true
+# the default background covers a white wallpaper
+backdrop dark
+# and leaves it in the rounded corners
+backdrop corner light
+set border-radius 0.0
+wait 500
+backdrop corner dark
+set background-color (0.,0.,0.,0.1)
+wait 500
+backdrop light
+key Escape
+wait 1000
+visible false

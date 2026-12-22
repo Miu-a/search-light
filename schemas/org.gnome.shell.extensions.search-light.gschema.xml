@@ -2,9 +2,9 @@
 <schemalist gettext-domain="search-light">
   <schema path="/org/gnome/shell/extensions/search-light/" id="org.gnome.shell.extensions.search-light">
     <key type="d" name="border-radius">
-        <default>0</default>
+        <default>16</default>
         <summary>Border radius</summary>
-        <description>Set dash background border radius.</description>
+        <description>Radius of the window corners, in pixels.</description>
     </key>
     <key type="(dddd)" name="border-color">
         <default>(1.,1.,1.,1.)</default>
@@ -17,9 +17,19 @@
         <description>Border thickness.</description>
     </key>
     <key type="(dddd)" name="background-color">
-        <default>(0.,0.,0.,0.25)</default>
+        <default>(0.,0.,0.,0.9)</default>
         <summary>Background color</summary>
         <description>Set window background color.</description>
+    </key>
+    <key type="d" name="blur-radius">
+        <default>15</default>
+        <summary>Blur strength</summary>
+        <description>Radius of the background blur, in pixels.</description>
+    </key>
+    <key type="(dddd)" name="blur-color">
+        <default>(0.,0.,0.,0.5)</default>
+        <summary>Background color with blur</summary>
+        <description>Replaces the background color while the background blur is on.</description>
     </key>
     <key type="d" name="scale-width">
         <default>0.1</default>
@@ -65,14 +75,6 @@
         <default>false</default>
         <summary>Enable background blur</summary>
         <description></description>
-    </key>
-    <key type="d" name="blur-sigma">
-        <default>30</default>
-        <summary>Global sigma (gaussian blur radius) to use</summary>
-    </key>
-    <key type="d" name="blur-brightness">
-        <default>0.6</default>
-        <summary>Global brightness to use</summary>
     </key>
     <key type="i" name="font-size">
         <default>0</default>

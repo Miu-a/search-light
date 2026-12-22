@@ -23,15 +23,15 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
-import { trySpawnCommandLine } from 'resource:///org/gnome/shell/misc/util.js';
 
 import { Timer } from './timer.js';
 import { Style } from './style.js';
 
 import { TintEffect } from './effects/tint_effect.js';
 import { MonochromeEffect } from './effects/monochrome_effect.js';
-import { BlurEffect } from './effects/blur_effect.js';
+import { RoundedEffect } from './effects/rounded_effect.js';
 
 import { schemaId, SettingsKeys } from './preferences/keys.js';
 import { KeyboardShortcuts } from './keybinding.js';
@@ -74,9 +74,11 @@ export default class SearchLightExt extends Extension {
           }
           break;
         case 'background-color':
+        case 'border-radius':
         case 'blur-background':
+        case 'blur-color':
+        case 'blur-radius':
         case 'panel-icon-color':
-          this._updateBlurredBackground();
           this._updateCss();
           break;
         case 'use-animations':
@@ -84,8 +86,6 @@ export default class SearchLightExt extends Extension {
           break;
         case 'animation-speed':
           this._animationSpeed = value;
-          break;
-        case 'border-radius':
           break;
         case 'shortcut-search':
           this._updateShortcut();
@@ -114,27 +114,6 @@ export default class SearchLightExt extends Extension {
       }
       // console.log(`${name} ${key.value}`);
     });
-
-    this._desktopSettings = new Gio.Settings({
-      schema_id: 'org.gnome.desktop.background',
-    });
-    this._desktopSettings.connectObject(
-      'changed::picture-uri',
-      () => {
-        this._updateBlurredBackground();
-      },
-      'changed::picture-uri-dark',
-      () => this._updateBlurredBackground(),
-      this,
-    );
-    this._interfaceSettings = new Gio.Settings({
-      schema_id: 'org.gnome.desktop.interface',
-    });
-    this._interfaceSettings.connectObject(
-      'changed::color-scheme',
-      () => this._updateBlurredBackground(),
-      this,
-    );
 
     this.mainContainer = new SearchLight();
     this.mainContainer._delegate = this;
@@ -250,7 +229,6 @@ export default class SearchLightExt extends Extension {
     }, 1500);
     this._updateProviders();
     this._updateWindowEffect();
-    this._updateBlurredBackground();
   }
 
   disable() {
@@ -289,11 +267,6 @@ export default class SearchLightExt extends Extension {
     this._settingsKeys.disconnectSettings();
     this._settings = null;
 
-    this._desktopSettings.disconnectObject(this);
-    this._desktopSettings = null;
-    this._interfaceSettings.disconnectObject(this);
-    this._interfaceSettings = null;
-
     if (this.accel) {
       this.accel.disable();
       delete this.accel;
@@ -309,7 +282,10 @@ export default class SearchLightExt extends Extension {
     this._providers = null;
 
     this._background = null;
+    this._backdrop = null;
+    this._backgroundTint = null;
     this._blurEffect = null;
+    this._roundedEffect = null;
 
     Main.layoutManager.removeChrome(this._clickCatcher);
     this._clickCatcher.destroy();
@@ -364,41 +340,8 @@ export default class SearchLightExt extends Extension {
         effect.preload();
         break;
       }
-      case 3: {
-        effect = new BlurEffect({
-          name: 'color',
-          color: this.window_effect_color,
-        });
-        effect.preload();
-        break;
-      }
     }
     return effect;
-  }
-
-  _updateBlurredBackground() {
-    const dark =
-      this._interfaceSettings.get_string('color-scheme') === 'prefer-dark';
-    this.desktop_background =
-      (dark && this._desktopSettings.get_string('picture-uri-dark')) ||
-      this._desktopSettings.get_string('picture-uri');
-    
-    this.desktop_background_blurred = GLib.build_filenamev([
-      GLib.get_user_runtime_dir(),
-      'searchlight-bg-blurred.jpg',
-    ]);
-
-    if (this.blur_background) {
-      const magick = GLib.find_program_in_path('magick') ? 'magick' : 'convert';
-      let cmd = `${magick} "${this.desktop_background}" -scale 10% -blur 0x2.5 -resize 200% "${this.desktop_background_blurred}"`;
-      console.log(cmd);
-      try {
-        trySpawnCommandLine(cmd);
-      } catch (e) {
-        console.warn(`[search-light] cannot blur the background: ${e.message}`);
-        this.desktop_background_blurred = null;
-      }
-    }
   }
 
   _updateWindowEffect() {
@@ -450,23 +393,53 @@ export default class SearchLightExt extends Extension {
       this._background.get_parent().remove_child(this._background);
     }
 
-    if (!this._blurEffect) {
-      this._blurEffect = this._createEffect(1);
-    }
+    this._backdrop = new Clutter.Actor();
+    let blurred = new St.Widget({
+      clip_to_allocation: true,
+      x_expand: true,
+      y_expand: true,
+    });
+    blurred.add_child(this._backdrop);
+    this._blurEffect = new Shell.BlurEffect({ mode: Shell.BlurMode.ACTOR });
+    blurred.add_effect(this._blurEffect);
+    this._backgroundTint = new St.Widget({ x_expand: true, y_expand: true });
 
-    let background = new St.Widget({
+    this._background = new St.Widget({
       name: 'searchLightBlurredBackground',
       layout_manager: new Clutter.BinLayout(),
-      x: 0,
-      y: 0,
-      width: 20,
-      height: 20,
+      x_expand: true,
+      y_expand: true,
+      visible: false,
     });
+    this._background.add_child(blurred);
+    this._background.add_child(this._backgroundTint);
+    this._roundedEffect = new RoundedEffect();
+    this._background.add_effect(this._roundedEffect);
+    this.mainContainer.insert_child_below(this._background, this.container);
+  }
 
-    this.mainContainer.insert_child_below(background, this.container);
-    this._background = background;
-    this._background.opacity = 0;
-    this._background.visible = false;
+  // clones the wallpaper and the windows for the blur one by one, because
+  // GNOME 48 does not paint a clone of the window group, which has no size
+  _updateBackdrop() {
+    this._backdrop.destroy_all_children();
+    if (!this.blur_background) return;
+
+    global.window_group
+      .get_children()
+      .filter((actor) => actor.visible)
+      .flatMap((actor) =>
+        actor instanceof Meta.BackgroundGroup ? actor.get_children() : actor,
+      )
+      .forEach((source) => {
+        let clone = new Clutter.Clone({ source });
+        clone.add_constraint(
+          new Clutter.BindConstraint({
+            source,
+            coordinate: Clutter.BindCoordinate.ALL,
+          }),
+        );
+        this._backdrop.add_child(clone);
+      });
   }
 
   show() {
@@ -599,15 +572,7 @@ export default class SearchLightExt extends Extension {
     this.mainContainer.set_size(this.width, this.initial_height);
     this.mainContainer.set_position(x, y);
 
-    // background
-    if (this._background) {
-      let padding = 0; //this.border_thickness || 0;
-      this._background.set_position(padding, padding);
-      this._background.set_size(
-        this.monitor.width - padding * 2,
-        this.monitor.height - padding * 2,
-      );
-    }
+    this._backdrop.set_position(-x, -y);
   }
 
   _updateShortcut() {
@@ -780,7 +745,7 @@ export default class SearchLightExt extends Extension {
   }
 
   _updateCss() {
-    let bg = this.background_color || [0, 0, 0, 0.5];
+    let bg = this.blur_background ? this.blur_color : this.background_color;
     if (this.text_color && this.text_color[3] > 0) {
       this.container.remove_style_class_name('light');
     } else {
@@ -791,72 +756,35 @@ export default class SearchLightExt extends Extension {
       }
     }
 
-    this._background.remove_effect_by_name('blur');
-    if (this._blurEffect && this.blur_background) {
-      this._background.add_effect_with_name('blur', this._blurEffect);
-      this._blurEffect.color = bg;
-    }
-
-    this._background.visible = true;
-    this._background.opacity = 200;
+    this._updateBackdrop();
+    this._background.visible = this.blur_background;
+    this._blurEffect.radius = Math.round(this.blur_radius);
+    this._backgroundTint.style = `background-color: rgba(${this._style.rgba(bg)});`;
+    this._roundedEffect.radius = Math.round(this.border_radius);
+    this._roundedEffect.queue_repaint();
 
     let styles = [];
     {
       let ss = [];
 
-      if (!this.blur_background) {
-        let clr = this._style.rgba(this.background_color);
-        ss.push(`\n  background: rgba(${clr});`);
-      }
-
-      if (
-        this.border_thickness
-        // && !this.blur_background
-      ) {
+      if (this.border_thickness) {
         let clr = this._style.rgba(this.border_color);
         ss.push(`\n  border: ${this.border_thickness}px solid rgba(${clr});`);
       }
 
+      if (!this.blur_background) {
+        ss.push(`\n  background: rgba(${this._style.rgba(bg)});`);
+      }
       styles.push(`#searchLight {${ss.join(' ')}}`);
-      styles.push(`#searchLightBlurredBackground {${ss.join(' ')}}`);
-    }
-
-    // ss.push(`\n background-image: url("${bg}");`);
-    if (
-      this.blur_background &&
-      this.desktop_background_blurred &&
-      this.monitor
-    ) {
-      let sw = this.monitor.width;
-      let sh = this.monitor.height;
-      let ss = [];
-      // ss.push(`\n background-image: url("${BLURRED_BG_PATH}");`);
-      ss.push(
-        `\n background-image: url("${this.desktop_background_blurred}");`,
-      );
-      ss.push(`\n background-size: ${sw}px ${sh}px;`);
-      ss.push(`\n background-position: top center;`);
-      // ss.push(`\n border: 2px solid red;`);
-      this._background.style = ss.join(' ');
-
-      // styles.push(`#searchLightBlurredBackground {${ss.join(' ')}}`);
-      // styles.push(`#searchLight {${ss.join(' ')}}`);
-    } else {
-      this._background.style = '';
     }
 
     {
-      if (this.border_radius !== null) {
-        let rads = [0, 16, 18, 20, 22, 24, 28, 32];
-        let r = rads[Math.floor(this.border_radius)];
-        if (r) {
-          let st = `StBoxLayout.search-section-content { border-radius: ${r}px !important; }`;
-          st = '#searchLightBlurredBackgroundImage,\n' + st; // has no effect
-          st = '#searchLightBlurredBackground,\n' + st; // has no effect
-          st = '#searchLightBox,\n' + st;
-          st = '#searchLight,\n' + st;
-          styles.push(st);
-        }
+      let r = Math.round(this.border_radius);
+      if (r > 0) {
+        let st = `StBoxLayout.search-section-content { border-radius: ${r}px !important; }`;
+        st = '#searchLightBox,\n' + st;
+        st = '#searchLight,\n' + st;
+        styles.push(st);
       }
     }
 

@@ -1,5 +1,6 @@
+/* a shadow also darkens the inside, where the blur covers it */
 #searchLight {
-  /* border: 2px solid red; */
+  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
 }
 
 #searchLight .overview-tile,
@@ -34,7 +35,6 @@
 #searchLightBox {
   /*padding: 14px;*/
   border: 0px;
-  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
 }
 
 #searchLightBox * {

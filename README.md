@@ -35,7 +35,7 @@ This is a Gnome Shell extension that takes the apps search widget out of Overvie
 
 ## Blurred background
 
-Blurred background feature requires **imagemagick** to be installed in the system which will generate the blurred image.
+Background Blur in the preferences blurs the wallpaper and the windows behind the search box. Lower Blur Strength or the opacity of Color with Blur to see more of it.
 
 ### Installation
 

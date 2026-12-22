@@ -191,12 +191,25 @@ export default class SmokeDriver extends Extension {
           return this._set(args[0], args.slice(1).join(' '));
         case 'gset':
           return this._gset(args[0], args[1], args.slice(2).join(' '));
-        case 'blurred':
-          return await this._expectBlurred(arg);
+        case 'behind':
+          return await this._expectBehind(arg);
         case 'styles':
           return this._expectStyles();
         case 'backdrop':
-          return await this._expectBackdrop(arg);
+          return await this._expectBackdrop(args.at(-1), args.length > 1);
+        case 'content':
+          return await this._expectContent(arg);
+        case 'icon':
+          return await this._expectContent(
+            arg,
+            Main.overview.searchLight?._indicator,
+          );
+        case 'animations':
+          // the shell turns them off without 3D acceleration
+          St.Settings.get().uninhibit_animations();
+          return String(St.Settings.get().enable_animations);
+        case 'fade':
+          return await this._expectFade(arg);
         case 'screenshot':
           return await this._screenshot(arg);
         default:
@@ -360,6 +373,7 @@ export default class SmokeDriver extends Extension {
     const [x, y] = this._point(target);
     const zone = new St.Widget({
       reactive: true,
+      style: 'background-color: black;',
       x: x - 50,
       y: y - 50,
       width: 100,
@@ -596,46 +610,40 @@ export default class SmokeDriver extends Extension {
     return paths.join(', ');
   }
 
-  async _expectBlurred(source) {
-    const sl = Main.overview.searchLight;
-    const firstPixel = (path) => {
-      try {
-        return GdkPixbuf.Pixbuf.new_from_file(path).get_pixels()[0];
-      } catch {
-        return null;
-      }
-    };
-    const sourcePixel = firstPixel(Gio.File.new_for_uri(source).get_path());
-    const blurred = () => {
-      const pixel = firstPixel(sl.desktop_background_blurred);
-      return (
-        sl.desktop_background === source &&
-        sl.desktop_background_blurred?.startsWith(GLib.get_user_runtime_dir()) &&
-        pixel !== null &&
-        Math.abs(pixel - sourcePixel) < 32
-      );
-    };
-    for (let i = 0; i < 50 && !blurred(); i++) await sleep(100);
-    if (!blurred()) {
-      throw new Error(
-        `blurred ${sl.desktop_background} into ${sl.desktop_background_blurred}, expected ${source}`,
-      );
-    }
-    return source;
+  // reads a row above the search entry, where nothing covers the background
+  async _expectBehind(expected) {
+    const [x, y, w] = this._popupArea();
+    const row = (await this._pixels(x + 40, y + 2, w - 80, 1)).map(
+      ([red]) => red,
+    );
+    const range = Math.max(...row) - Math.min(...row);
+    const edge = Math.max(
+      ...row.slice(1).map((value, i) => Math.abs(value - row[i])),
+    );
+    const found = range < 64 ? 'nothing' : edge < 32 ? 'blurred' : 'sharp';
+    const detail = `${found}, range ${range}, sharpest edge ${edge}`;
+    if (found !== expected) throw new Error(detail);
+    return detail;
   }
 
-  async _expectBackdrop(expected) {
-    const bg = Main.overview.searchLight?._background;
-    if (!bg?.mapped) throw new Error('popup background is not shown');
-    const [x, y] = bg.get_transformed_position();
-    const [w, h] = bg.get_transformed_size();
+  _popupArea() {
+    const popup = Main.overview.searchLight?.mainContainer;
+    if (!popup?.mapped) throw new Error('popup is not shown');
+    return [
+      ...popup.get_transformed_position(),
+      ...popup.get_transformed_size(),
+    ].map(Math.round);
+  }
+
+  // the [red, green, blue] of every pixel in the area, row by row
+  async _pixels(x, y, width, height) {
     const stream = Gio.MemoryOutputStream.new_resizable();
     await new Promise((resolve, reject) =>
       new Shell.Screenshot().screenshot_area(
-        Math.round(x + 4),
-        Math.round(y + h / 2),
-        1,
-        1,
+        x,
+        y,
+        width,
+        height,
         stream,
         (shooter, res) => {
           try {
@@ -652,11 +660,67 @@ export default class SmokeDriver extends Extension {
       Gio.MemoryInputStream.new_from_bytes(stream.steal_as_bytes()),
       null,
     );
-    const value = pixbuf.get_pixels()[0];
+    const bytes = pixbuf.get_pixels();
+    const pixels = [];
+    for (let row = 0; row < height; row++) {
+      for (let col = 0; col < width; col++) {
+        const i = row * pixbuf.rowstride + col * pixbuf.n_channels;
+        pixels.push([bytes[i], bytes[i + 1], bytes[i + 2]]);
+      }
+    }
+    return pixels;
+  }
+
+  async _expectBackdrop(expected, corner) {
+    const [x, y, w, h] = this._popupArea();
+    const [[value]] = corner
+      ? await this._pixels(x, y, 1, 1)
+      : await this._pixels(x + 4, y + Math.round(h / 2), 1, 1);
     if (expected === 'light' ? value < 160 : value > 64) {
       throw new Error(`popup background is ${value}, expected ${expected}`);
     }
-    return `${value} in ${Math.round(w)}x${Math.round(h)}`;
+    return `${value} in ${w}x${h}`;
+  }
+
+  async _expectContent(expected, actor) {
+    const area = actor
+      ? [
+          ...actor.get_transformed_position(),
+          ...actor.get_transformed_size(),
+        ].map(Math.round)
+      : this._popupArea();
+    const pixels = await this._pixels(...area);
+    if (expected === 'warm' || expected === 'cold') {
+      const warmth = pixels.reduce((max, [r, , b]) => Math.max(max, r - b), 0);
+      if (expected === 'warm' ? warmth < 32 : warmth > 16) {
+        throw new Error(`warmest color is ${warmth}, expected ${expected}`);
+      }
+      return String(warmth);
+    }
+    const color = pixels.reduce(
+      (max, rgb) => Math.max(max, Math.max(...rgb) - Math.min(...rgb)),
+      0,
+    );
+    if (expected === 'colored' ? color < 32 : color > 16) {
+      throw new Error(`strongest color is ${color}, expected ${expected}`);
+    }
+    return String(color);
+  }
+
+  async _expectFade(duration) {
+    for (let i = 0; i < 50; i++) {
+      const popup = Main.overview.searchLight?.mainContainer;
+      const fade = popup?.get_transition('opacity');
+      if (fade) {
+        if (fade.duration !== Number(duration)) {
+          throw new Error(`fade takes ${fade.duration}, expected ${duration}`);
+        }
+        return `${fade.duration} ms`;
+      }
+      await sleep(10);
+    }
+    if (duration !== 'none') throw new Error('popup does not fade');
+    return 'none';
   }
 
   async _screenshot(name) {

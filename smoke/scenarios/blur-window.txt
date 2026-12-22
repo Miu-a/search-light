@@ -1,0 +1,19 @@
+# The background blur covers a real application window behind the popup, not
+# the wallpaper that the window hides.
+state ACTIVE
+overview hide
+gset org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/smoke-dark.png'
+launch org.gnome.Calculator.desktop
+app org.gnome.Calculator.desktop running
+wait 3000
+set background-color (0.,0.,0.,0.)
+set blur-color (0.,0.,0.,0.)
+key <Control><Super>space
+wait 1000
+visible true
+behind sharp
+screenshot 01-sharp.png
+set blur-background true
+wait 500
+screenshot 02-blurred.png
+behind blurred

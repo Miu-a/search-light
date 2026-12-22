@@ -51,7 +51,7 @@ A scenario is one step per line, `#` starts a comment:
 | `key <Control><Super>space` | press and release a key combination; several, separated by spaces, go back to back |
 | `hold <Control><Super>space 1500` | hold a key combination with key repeat on, fail unless it fires once |
 | `click panel-icon` / `click search-entry` / `click 100,700` | click the panel icon, the search entry or a screen point; `result-icon` targets the first draggable search result |
-| `zone 100,700` / `zone empty` / `zone click` / `zone drop` | put a 100×100 target among the windows at a point, then assert what last reached it: nothing, a click or a drop |
+| `zone 100,700` / `zone empty` / `zone click` / `zone drop` | put a black 100×100 target among the windows at a point, then assert what last reached it: nothing, a click or a drop |
 | `tap 100,700` / `scroll 100,700` | tap with a touchscreen, or scroll the mouse wheel, at the same kinds of targets |
 | `menus closed` / `menus open` | assert whether any top panel menu is open |
 | `lock` / `lock off` | switch the session to the lock screen mode and back, which disables and re-enables extensions |
@@ -61,9 +61,12 @@ A scenario is one step per line, `#` starts a comment:
 | `monitor-list 2` | wait up to 5 s for the next update of the monitor list the preferences show, then assert how many monitors it holds |
 | `press result-icon` / `move 100,700` / `release` | press the mouse button on a target once it stops moving, move there with the button held, release it |
 | `app org.gnome.Calculator.desktop running` | wait up to 30 s for an app state: `stopped`, `starting` or `running` |
-| `gset org.gnome.desktop.interface color-scheme 'prefer-dark'` | set a key of another GSettings schema, such as the wallpaper or the color scheme |
-| `blurred file:///usr/share/backgrounds/smoke-dark.png` | wait up to 5 s for the extension to blur this wallpaper, checked by the color of the blurred image; the image ships `smoke-light.png` and `smoke-dark.png` |
-| `backdrop light` / `backdrop dark` | assert whether the popup background renders light (160 or more) or dark (64 or less), read from a screenshot pixel |
+| `gset org.gnome.desktop.interface color-scheme 'prefer-dark'` | set a key of another GSettings schema, such as the wallpaper or the color scheme; the image ships the wallpapers `smoke-light.png` and `smoke-dark.png` in `/usr/share/backgrounds/` |
+| `behind sharp` / `behind blurred` / `behind nothing` | assert how the edges of a window or a `zone` behind the top of the popup show through it |
+| `backdrop light` / `backdrop dark` | assert whether the popup background renders light (160 or more) or dark (64 or less), read from a screenshot pixel; `backdrop corner light` reads the top left corner pixel instead |
+| `content colored` / `content grey` | assert whether any pixel of the popup has a color, 32 or more between its strongest and weakest channel, or none does, 16 or less; `content warm` and `content cold` do the same for pixels with more red than blue; `icon colored` reads the panel icon instead |
+| `animations on` | turn on the shell animations, which are off without 3D acceleration |
+| `fade 900` / `fade none` | assert that the popup starts to fade within half a second and how long the fade takes in milliseconds, or that it does not fade |
 | `styles` | assert that the stylesheets the extension generates live in the user runtime directory |
 | `unredirect 1` | assert how many times the extension has turned off unredirect for fullscreen windows without turning it back on |
 | `type calc` | type text |
