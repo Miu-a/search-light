@@ -6,22 +6,192 @@
     <property name="icon-name">overview-symbolic</property>
     <child>
       <object class="AdwPreferencesGroup">
+        <property name="title" translatable="yes">Window</property>
+        <property name="description" translatable="yes"/>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Width</property>
+            <property name="subtitle" translatable="yes">Set window width rescale.</property>
+            <property name="activatable-widget">scale-width</property>
+            <child>
+              <object class="GtkScale" id="scale-width">
+                <property name="valign">center</property>
+                <property name="width-request">260px</property>
+                <property name="draw-value">true</property>
+                <property name="value-pos">right</property>
+                <property name="orientation">horizontal</property>
+                <property name="digits">2</property>
+                <property name="adjustment">scale-width-adjust</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Height</property>
+            <property name="subtitle" translatable="yes">Set window height rescale.</property>
+            <property name="activatable-widget">scale-height</property>
+            <child>
+              <object class="GtkScale" id="scale-height">
+                <property name="valign">center</property>
+                <property name="width-request">260px</property>
+                <property name="draw-value">true</property>
+                <property name="value-pos">right</property>
+                <property name="orientation">horizontal</property>
+                <property name="digits">2</property>
+                <property name="adjustment">scale-height-adjust</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Corner Radius</property>
+            <property name="subtitle" translatable="yes">Round the window corners, in pixels.</property>
+            <property name="activatable-widget">border-radius</property>
+            <child>
+              <object class="GtkScale" id="border-radius">
+                <property name="valign">center</property>
+                <property name="width-request">260px</property>
+                <property name="draw-value">true</property>
+                <property name="value-pos">right</property>
+                <property name="orientation">horizontal</property>
+                <property name="digits">0</property>
+                <property name="adjustment">border-radius-adjust</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow" id="use-animations-row">
+            <property name="title" translatable="yes">Animations</property>
+            <property name="activatable-widget">use-animations</property>
+            <child>
+              <object class="GtkSwitch" id="use-animations">
+                <property name="valign">center</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow" id="animation-speed-row">
+            <property name="title" translatable="yes">Animation Duration</property>
+            <property name="subtitle" translatable="yes">How long the fade takes, in milliseconds.</property>
+            <property name="activatable-widget">animation-speed</property>
+            <child>
+              <object class="GtkScale" id="animation-speed">
+                <property name="valign">center</property>
+                <property name="width-request">260px</property>
+                <property name="draw-value">true</property>
+                <property name="value-pos">right</property>
+                <property name="orientation">horizontal</property>
+                <property name="digits">0</property>
+                <property name="adjustment">animation-speed-adjust</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="title" translatable="yes">Background</property>
+        <property name="description" translatable="yes"/>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Background Blur</property>
+            <property name="subtitle" translatable="yes">Blur the wallpaper and the windows behind the search window.</property>
+            <property name="activatable-widget">blur-background</property>
+            <child>
+              <object class="GtkSwitch" id="blur-background">
+                <property name="valign">center</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Color without Blur</property>
+            <property name="subtitle" translatable="yes">Set search window background color.</property>
+            <property name="activatable-widget">background-color</property>
+            <property name="sensitive" bind-source="blur-background" bind-property="active" bind-flags="sync-create|invert-boolean"/>
+            <child>
+              <object class="SearchLightColorButton" id="background-color"/>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Color with Blur</property>
+            <property name="subtitle" translatable="yes">The more transparent the color, the more of the blur shows.</property>
+            <property name="activatable-widget">blur-color</property>
+            <property name="sensitive" bind-source="blur-background" bind-property="active" bind-flags="sync-create"/>
+            <child>
+              <object class="SearchLightColorButton" id="blur-color"/>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Blur Strength</property>
+            <property name="subtitle" translatable="yes">The lower, the more recognizable the content behind.</property>
+            <property name="activatable-widget">blur-radius</property>
+            <property name="sensitive" bind-source="blur-background" bind-property="active" bind-flags="sync-create"/>
+            <child>
+              <object class="GtkScale" id="blur-radius">
+                <property name="valign">center</property>
+                <property name="width-request">260px</property>
+                <property name="draw-value">true</property>
+                <property name="value-pos">right</property>
+                <property name="orientation">horizontal</property>
+                <property name="digits">0</property>
+                <property name="adjustment">blur-radius-adjust</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="title" translatable="yes">Border</property>
+        <property name="description" translatable="yes"/>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Border Thickness</property>
+            <property name="subtitle" translatable="yes">Set border thickness.</property>
+            <property name="activatable-widget">border-thickness</property>
+            <child>
+              <object class="GtkDropDown" id="border-thickness">
+                <property name="valign">center</property>
+                <property name="model">border-thickness-model</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow" id="border-color-row">
+            <property name="title" translatable="yes">Border Color</property>
+            <property name="subtitle" translatable="yes">Select border color.</property>
+            <property name="activatable-widget">border-color</property>
+            <child>
+              <object class="SearchLightColorButton" id="border-color"/>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup">
         <property name="title" translatable="yes">Text</property>
         <property name="description" translatable="yes"/>
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Text Color</property>
-            <property name="subtitle" translatable="yes">Select text color. Make value completely transparent to auto-adapt to background color.</property>
+            <property name="subtitle" translatable="yes">Until you select a color, the text adapts to the background color.</property>
             <property name="activatable-widget">text-color</property>
             <child>
-              <object class="GtkColorButton" id="text-color">
-                <property name="valign">center</property>
-                <property name="hexpand">false</property>
-                <property name="width-request">70px</property>
-                <property name="height-request">45px</property>
-                <property name="show-editor">true</property>
-                <property name="use-alpha">true</property>
-              </object>
+              <object class="SearchLightColorButton" id="text-color"/>
             </child>
           </object>
         </child>
@@ -51,120 +221,16 @@
             </child>
           </object>
         </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Topbar Icon Color</property>
-            <property name="subtitle" translatable="yes">Select icon color.</property>
-            <property name="activatable-widget">panel-icon-color</property>
-            <child>
-              <object class="GtkColorButton" id="panel-icon-color">
-                <property name="valign">center</property>
-                <property name="hexpand">false</property>
-                <property name="width-request">70px</property>
-                <property name="height-request">45px</property>
-                <property name="show-editor">true</property>
-                <property name="use-alpha">true</property>
-              </object>
-            </child>
-          </object>
-        </child>
       </object>
     </child>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="title" translatable="yes">Appearance</property>
+        <property name="title" translatable="yes">Effect</property>
         <property name="description" translatable="yes"/>
         <child>
           <object class="AdwActionRow">
-            <property name="title" translatable="yes">Width</property>
-            <property name="subtitle" translatable="yes">Set window width rescale.</property>
-            <property name="activatable-widget">scale-width</property>
-            <child>
-              <object class="GtkScale" id="scale-width">
-                <property name="valign">center</property>
-                <property name="hexpand">true</property>
-                <property name="width-request">140px</property>
-                <property name="draw-value">true</property>
-                <property name="value-pos">right</property>
-                <property name="orientation">horizontal</property>
-                <property name="digits">2</property>
-                <property name="adjustment">scale-width-adjust</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Height</property>
-            <property name="subtitle" translatable="yes">Set window height rescale.</property>
-            <property name="activatable-widget">scale-height</property>
-            <child>
-              <object class="GtkScale" id="scale-height">
-                <property name="valign">center</property>
-                <property name="hexpand">true</property>
-                <property name="width-request">140px</property>
-                <property name="draw-value">true</property>
-                <property name="value-pos">right</property>
-                <property name="orientation">horizontal</property>
-                <property name="digits">2</property>
-                <property name="adjustment">scale-height-adjust</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Border Thickness</property>
-            <property name="subtitle" translatable="yes">Set border thickness.</property>
-            <property name="activatable-widget">border-thickness</property>
-            <child>
-              <object class="GtkDropDown" id="border-thickness">
-                <property name="valign">center</property>
-                <property name="model">border-thickness-model</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Border Radius</property>
-            <property name="subtitle" translatable="yes">Set window border radius.</property>
-            <property name="activatable-widget">border-radius</property>
-            <child>
-              <object class="GtkScale" id="border-radius">
-                <property name="valign">center</property>
-                <property name="hexpand">true</property>
-                <property name="width-request">140px</property>
-                <property name="draw-value">false</property>
-                <property name="value-pos">right</property>
-                <property name="orientation">horizontal</property>
-                <property name="digits">0</property>
-                <property name="adjustment">border-radius-adjust</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Border Color</property>
-            <property name="subtitle" translatable="yes">Select border color.</property>
-            <property name="activatable-widget">border-color</property>
-            <child>
-              <object class="GtkColorButton" id="border-color">
-                <property name="valign">center</property>
-                <property name="hexpand">false</property>
-                <property name="width-request">70px</property>
-                <property name="height-request">45px</property>
-                <property name="show-editor">true</property>
-                <property name="use-alpha">true</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
             <property name="title" translatable="yes">Window Effect</property>
-            <property name="subtitle" translatable="yes">Set window rendering effect.</property>
+            <property name="subtitle" translatable="yes">Tint covers the content with a color, Monochrome replaces its colors with shades of one.</property>
             <property name="activatable-widget">window-effect</property>
             <child>
               <object class="GtkDropDown" id="window-effect">
@@ -175,50 +241,12 @@
           </object>
         </child>
         <child>
-          <object class="AdwActionRow">
+          <object class="AdwActionRow" id="window-effect-color-row">
             <property name="title" translatable="yes">Window Effect Color</property>
-            <property name="subtitle" translatable="yes">Select window effect color.</property>
+            <property name="subtitle" translatable="yes">The more transparent the color, the weaker it is.</property>
             <property name="activatable-widget">window-effect-color</property>
             <child>
-              <object class="GtkColorButton" id="window-effect-color">
-                <property name="valign">center</property>
-                <property name="hexpand">false</property>
-                <property name="width-request">70px</property>
-                <property name="height-request">45px</property>
-                <property name="show-editor">true</property>
-                <property name="use-alpha">true</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Animations</property>
-            <property name="subtitle" translatable="yes">Enable fade-in and fade-out animations.</property>
-            <property name="activatable-widget">use-animations</property>
-            <child>
-              <object class="GtkSwitch" id="use-animations">
-                <property name="valign">center</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Animation Speed</property>
-            <property name="subtitle" translatable="yes">Set the animation speed. Lower is faster.</property>
-            <property name="activatable-widget">animation-speed</property>
-            <child>
-              <object class="GtkScale" id="animation-speed">
-                <property name="valign">center</property>
-                <property name="hexpand">true</property>
-                <property name="width-request">140px</property>
-                <property name="draw-value">true</property>
-                <property name="value-pos">right</property>
-                <property name="orientation">horizontal</property>
-                <property name="digits">0</property>
-                <property name="adjustment">animation-speed-adjust</property>
-              </object>
+              <object class="SearchLightColorButton" id="window-effect-color"/>
             </child>
           </object>
         </child>
@@ -226,75 +254,15 @@
     </child>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="title" translatable="yes">Background</property>
-        <property name="description" translatable="yes"/>
         <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Background Color</property>
-            <property name="subtitle" translatable="yes">Set search window background color.</property>
-            <property name="activatable-widget">background-color</property>
-            <child>
-              <object class="GtkColorButton" id="background-color">
-                <property name="valign">center</property>
-                <property name="hexpand">false</property>
-                <property name="width-request">70px</property>
-                <property name="height-request">45px</property>
-                <property name="show-editor">true</property>
-                <property name="use-alpha">true</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Background Blur</property>
-            <property name="subtitle" translatable="yes">Add background blur with current wallpaper. Requires imagemagick installed.</property>
-            <property name="activatable-widget">blur-background</property>
-            <child>
-              <object class="GtkSwitch" id="blur-background">
-                <property name="valign">center</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="visible">false</property>
-            <property name="title" translatable="yes">Sigma</property>
-            <property name="subtitle" translatable="yes">The intensity of the blur.</property>
-            <property name="activatable-widget">blur-sigma</property>
-            <child>
-              <object class="GtkScale" id="blur-sigma">
-                <property name="valign">center</property>
-                <property name="hexpand">true</property>
-                <property name="width-request">200px</property>
-                <property name="draw-value">true</property>
-                <property name="value-pos">right</property>
-                <property name="orientation">horizontal</property>
-                <property name="digits">0</property>
-                <property name="adjustment">blur-sigma-adjust</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="visible">false</property>
-            <property name="title" translatable="yes">Brightness</property>
-            <property name="subtitle" translatable="yes">The brightness of the blur effect, a high value might make the text harder to read.</property>
-            <property name="activatable-widget">blur-brightness</property>
-            <child>
-              <object class="GtkScale" id="blur-brightness">
-                <property name="valign">center</property>
-                <property name="hexpand">true</property>
-                <property name="width-request">200px</property>
-                <property name="draw-value">true</property>
-                <property name="value-pos">right</property>
-                <property name="orientation">horizontal</property>
-                <property name="digits">2</property>
-                <property name="adjustment">blur-brightness-adjust</property>
-              </object>
-            </child>
+          <object class="GtkButton" id="reset-appearance">
+            <property name="label" translatable="yes">_Reset to Defaults</property>
+            <property name="use-underline">true</property>
+            <property name="halign">center</property>
+            <style>
+              <class name="pill"/>
+              <class name="destructive-action"/>
+            </style>
           </object>
         </child>
       </object>
@@ -302,7 +270,12 @@
   </object>
   <object class="GtkAdjustment" id="border-radius-adjust">
     <property name="lower">0</property>
-    <property name="upper">7</property>
+    <property name="upper">32</property>
+    <property name="step-increment">1</property>
+  </object>
+  <object class="GtkAdjustment" id="blur-radius-adjust">
+    <property name="lower">1</property>
+    <property name="upper">60</property>
     <property name="step-increment">1</property>
   </object>
   <object class="GtkAdjustment" id="scale-width-adjust">
@@ -340,16 +313,6 @@
       <item>22pt</item>
       <item>24pt</item>
     </items>
-  </object>
-  <object class="GtkAdjustment" id="blur-sigma-adjust">
-    <property name="lower">0</property>
-    <property name="upper">200</property>
-    <property name="step-increment">1</property>
-  </object>
-  <object class="GtkAdjustment" id="blur-brightness-adjust">
-    <property name="lower">0.0</property>
-    <property name="upper">1.0</property>
-    <property name="step-increment">0.01</property>
   </object>
   <object class="GtkStringList" id="window-effect-model">
     <items>

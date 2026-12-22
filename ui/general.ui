@@ -78,6 +78,7 @@
             <property name="title" translatable="yes">Preferred Monitor</property>
             <property name="subtitle" translatable="yes">Show search box on selected monitor.</property>
             <property name="activatable-widget">preferred-monitor</property>
+            <property name="sensitive" bind-source="popup-at-cursor-monitor" bind-property="active" bind-flags="sync-create|invert-boolean"/>
             <child>
               <object class="GtkDropDown" id="preferred-monitor">
                 <property name="valign">center</property>
@@ -133,18 +134,44 @@
     </child>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="title" translatable="yes">Others</property>
+        <property name="title" translatable="yes">Panel Icon</property>
         <property name="description" translatable="yes"/>
         <child>
           <object class="AdwActionRow">
-            <property name="title" translatable="yes">Icon</property>
-            <property name="subtitle" translatable="yes">Show search icon panel box.</property>
+            <property name="title" translatable="yes">Show Icon</property>
+            <property name="subtitle" translatable="yes">Show the search icon in the top panel.</property>
             <property name="activatable-widget">show-panel-icon</property>
             <child>
               <object class="GtkSwitch" id="show-panel-icon">
                 <property name="valign">center</property>
               </object>
             </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Icon Color</property>
+            <property name="subtitle" translatable="yes">Select icon color.</property>
+            <property name="activatable-widget">panel-icon-color</property>
+            <property name="sensitive" bind-source="show-panel-icon" bind-property="active" bind-flags="sync-create"/>
+            <child>
+              <object class="SearchLightColorButton" id="panel-icon-color"/>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <child>
+          <object class="GtkButton" id="reset-general">
+            <property name="label" translatable="yes">_Reset to Defaults</property>
+            <property name="use-underline">true</property>
+            <property name="halign">center</property>
+            <style>
+              <class name="pill"/>
+              <class name="destructive-action"/>
+            </style>
           </object>
         </child>
       </object>

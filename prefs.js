@@ -1,9 +1,11 @@
 // loosely based on JustPerfection & Blur-My-Shell
 
+import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 
+import './colorbutton.js';
 import { ShortcutSettingWidget } from './shortcuts.js';
 
 import { schemaId, SettingsKeys } from './preferences/keys.js';
@@ -89,6 +91,14 @@ export default class Preferences extends ExtensionPreferences {
 
     let UIFolderPath = `${this.path}/ui`;
 
+    let css = new Gtk.CssProvider();
+    css.load_from_path(`${UIFolderPath}/prefs.css`);
+    Gtk.StyleContext.add_provider_for_display(
+      window.get_display(),
+      css,
+      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
+
     builder.add_from_file(`${UIFolderPath}/general.ui`);
     builder.add_from_file(`${UIFolderPath}/appearance.ui`);
     builder.add_from_file(`${UIFolderPath}/accelerator.ui`);
@@ -141,7 +151,72 @@ export default class Preferences extends ExtensionPreferences {
     }
 
     this._builder = builder;
+    this._settingsKeys = settingsKeys;
     this.updateMonitors();
+
+    // a color has no use while its dropdown says None
+    for (let [name, colorRow] of [
+      ['border-thickness', 'border-color-row'],
+      ['window-effect', 'window-effect-color-row'],
+    ]) {
+      let dropdown = builder.get_object(name);
+      let row = builder.get_object(colorRow);
+      let update = () => (row.sensitive = dropdown.selected > 0);
+      dropdown.connect('notify::selected', update);
+      update();
+    }
+
+    this._shell = Gio.DBusProxy.new_for_bus_sync(
+      Gio.BusType.SESSION,
+      Gio.DBusProxyFlags.NONE,
+      null,
+      'org.gnome.Shell',
+      '/org/gnome/Shell/Introspect',
+      'org.gnome.Shell.Introspect',
+      null,
+    );
+    this._shell.connect('g-properties-changed', () => this.updateAnimations());
+    this.updateAnimations();
+
+    for (let page of ['general', 'appearance']) {
+      builder
+        .get_object(`reset-${page}`)
+        .connect('clicked', () =>
+          this.confirmReset(window, builder.get_object(page), settings),
+        );
+    }
+  }
+
+  confirmReset(window, page, settings) {
+    let dialog = new Adw.AlertDialog({
+      heading: `Reset ${page.title}?`,
+      body: 'Every setting on this page returns to its default value.',
+      close_response: 'cancel',
+      default_response: 'cancel',
+    });
+    dialog.add_response('cancel', '_Cancel');
+    dialog.add_response('reset', '_Reset');
+    dialog.set_response_appearance('reset', Adw.ResponseAppearance.DESTRUCTIVE);
+    dialog.connect('response::reset', () => {
+      for (let name of settings.settings_schema.list_keys()) {
+        let widget =
+          this._builder.get_object(name) ??
+          this._builder.get_object(`${name}-placeholder`);
+        if (widget?.is_ancestor(page)) settings.reset(name);
+      }
+    });
+    dialog.present(window);
+  }
+
+  updateAnimations() {
+    let enabled =
+      this._shell.get_cached_property('AnimationsEnabled')?.unpack() ?? true;
+    let row = this._builder.get_object('use-animations-row');
+    row.subtitle = enabled
+      ? 'Fade the window in and out.'
+      : 'GNOME has animations turned off, in its accessibility settings or because there is no 3D acceleration.';
+    row.sensitive = enabled;
+    this._builder.get_object('animation-speed-row').sensitive = enabled;
   }
 
   updateMonitors() {
@@ -153,6 +228,6 @@ export default class Preferences extends ExtensionPreferences {
       let m = monitors[i];
       list.append(m.displayName);
     }
-    this._builder.get_object('preferred-monitor').set_model(list);
+    this._settingsKeys.setModel('preferred-monitor', list);
   }
 }

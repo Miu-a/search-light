@@ -1,5 +1,22 @@
-# The preferences window opens and loads prefs.js without errors.
+# monitors: 2
+# The preferences window opens and loads prefs.js without errors, stores
+# nothing by itself, and its reset button restores the page it is on.
 state ACTIVE
 overview hide
 wait 1000
 prefs
+setting background-color default
+setting text-color default
+setting preferred-monitor default
+
+set preferred-monitor 1
+set secondary-shortcut-search ['<Super>j']
+set border-radius 10.0
+prefs
+setting preferred-monitor 1
+
+# the reset button, then its confirmation
+prefs <Alt>r <Alt>r
+setting preferred-monitor default
+setting secondary-shortcut-search default
+setting border-radius 10.0

@@ -1,0 +1,40 @@
+/* values of one width leave sliders of one length */
+row scale > value {
+  min-width: 36px;
+  margin-left: 14px;
+}
+
+row .suffixes > * {
+  margin-left: 12px;
+}
+
+.swatch {
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px alpha(currentColor, 0.3);
+}
+
+.color-picker > contents {
+  padding: 12px;
+}
+
+.color-plane {
+  border-radius: 8px;
+}
+
+.color-bar {
+  border-radius: 6px;
+}
+
+.color-picker scale {
+  padding: 0;
+}
+
+.color-picker scale > trough {
+  background: none;
+  outline: none;
+  min-height: 20px;
+}
+
+.color-picker scale > trough > slider {
+  margin: 0;
+}

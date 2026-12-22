@@ -1,0 +1,10 @@
+# The preferences grey the animation rows out while GNOME has animations
+# turned off. The first search result leads to the row, Return switches it.
+state ACTIVE
+overview hide
+wait 1000
+prefs <Control>f a n i m 640,220 Return
+setting use-animations default
+animations on
+prefs <Control>f a n i m 640,220 Return
+setting use-animations false

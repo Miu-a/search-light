@@ -131,7 +131,7 @@ export default class SmokeDriver extends Extension {
         case 'lock':
           return await this._lock(arg !== 'off');
         case 'prefs':
-          return await this._prefs();
+          return await this._prefs(args);
         case 'launch':
           this._app(arg).launch(0, -1, Shell.AppLaunchGpu.DEFAULT);
           return arg;
@@ -189,6 +189,8 @@ export default class SmokeDriver extends Extension {
           return await this._expectResult(arg);
         case 'set':
           return this._set(args[0], args.slice(1).join(' '));
+        case 'setting':
+          return this._expectSetting(args[0], args.slice(1).join(' '));
         case 'gset':
           return this._gset(args[0], args[1], args.slice(2).join(' '));
         case 'behind':
@@ -521,7 +523,7 @@ export default class SmokeDriver extends Extension {
     return Main.sessionMode.currentMode;
   }
 
-  async _prefs() {
+  async _prefs(inputs) {
     const prefsWindow = () =>
       global.display
         .list_all_windows()
@@ -531,6 +533,12 @@ export default class SmokeDriver extends Extension {
     const win = prefsWindow();
     if (!win) throw new Error('preferences window did not open');
     await sleep(2000);
+    for (const input of inputs) {
+      if (input.endsWith('.png')) await this._screenshot(input);
+      else if (input.includes(',')) await this._click(input);
+      else await this._key(input);
+      await sleep(700);
+    }
     const title = win.get_title();
     win.delete(global.get_current_time());
     await sleep(500);
@@ -588,6 +596,19 @@ export default class SmokeDriver extends Extension {
     const settings = ext.stateObj.getSettings(ext.metadata['schema-id']);
     settings.set_value(key, GLib.Variant.parse(null, value, null, null));
     return `${key}=${value}`;
+  }
+
+  _expectSetting(key, expected) {
+    const ext = Main.extensionManager.lookup(TARGET);
+    const settings = ext.stateObj.getSettings(ext.metadata['schema-id']);
+    const stored = settings.get_user_value(key)?.print(false) ?? 'default';
+    if (expected === 'changed' && stored !== 'default') return stored;
+    const actual =
+      expected === 'default' ? stored : settings.get_value(key).print(false);
+    if (actual !== expected) {
+      throw new Error(`${key} is ${actual}, expected ${expected}`);
+    }
+    return actual;
   }
 
   _gset(schema, key, value) {

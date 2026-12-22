@@ -1,0 +1,10 @@
+# A color picked in the preferences is stored at once. The first search result
+# leads to the page of the background color, a click on its button opens the
+# picker and the next one lands in the color plane.
+state ACTIVE
+overview hide
+wait 1000
+prefs <Control>f w i d t h 640,220 862,688 01-picker.png
+setting background-color default
+prefs <Control>f w i d t h 640,220 862,688 862,400 02-picked.png
+setting background-color changed

@@ -36,6 +36,9 @@ export let PrefKeys = class {
   }
 
   setValue(name, value) {
+    // a widget that shows a stored value must not store it again
+    if (this._loading) return;
+
     this._keys[name].value = value;
 
     let settings = this._settings;
@@ -75,113 +78,69 @@ export let PrefKeys = class {
     return this._keys[name];
   }
 
-  connectSettings(settings, callback) {
-    this._settingsListeners = [];
-
-    this._settings = settings;
-    let builder = this._builder;
-    let keys = this._keys;
-
-    Object.keys(keys).forEach((name) => {
-      let key = keys[name];
-      key.object = builder ? builder.get_object(key.name) : null;
-      switch (key.widget_type) {
-        case 'json_array': {
-          key.value = [];
-          try {
-            key.value = JSON.parse(settings.get_string(name));
-          } catch {
-            // fail silently
-          }
-          break;
+  // reads the stored value and shows it in the widget
+  load(name) {
+    let settings = this._settings;
+    let key = this._keys[name];
+    this._loading = true;
+    switch (key.widget_type) {
+      case 'json_array': {
+        key.value = [];
+        try {
+          key.value = JSON.parse(settings.get_string(name));
+        } catch {
+          // fail silently
         }
-        case 'switch': {
-          key.value = settings.get_boolean(name);
-          if (key.object) key.object.set_active(key.value);
-          break;
-        }
-        case 'dropdown': {
-          key.value = settings.get_int(name);
-          try {
-            if (key.object) key.object.set_selected(key.value);
-          } catch {
-            //
-          }
-          break;
-        }
-        case 'scale': {
-          key.value = settings.get_double(name);
-          if (key.object) key.object.set_value(key.value);
-          break;
-        }
-        case 'color': {
-          key.value = settings.get_value(name).deepUnpack();
-          try {
-            if (key.object) {
-              key.object.set_rgba(
-                new Gdk.RGBA({
-                  red: key.value[0],
-                  green: key.value[1],
-                  blue: key.value[2],
-                  alpha: key.value[3],
-                }),
-              );
-            }
-          } catch {
-            //
-          }
-          break;
-        }
-        case 'shortcut': {
-          key.value = settings.get_value(name).deepUnpack();
-          break;
-        }
+        break;
       }
+      case 'switch': {
+        key.value = settings.get_boolean(name);
+        key.object?.set_active(key.value);
+        break;
+      }
+      case 'dropdown': {
+        key.value = settings.get_int(name);
+        key.object?.set_selected(key.value);
+        break;
+      }
+      case 'scale': {
+        key.value = settings.get_double(name);
+        key.object?.set_value(key.value);
+        break;
+      }
+      case 'color': {
+        key.value = settings.get_value(name).deepUnpack();
+        let [red, green, blue, alpha] = key.value;
+        key.object?.set_rgba(new Gdk.RGBA({ red, green, blue, alpha }));
+        break;
+      }
+      case 'string': {
+        key.value = settings.get_string(name);
+        break;
+      }
+      case 'shortcut': {
+        key.value = settings.get_value(name).deepUnpack();
+        break;
+      }
+    }
+    this._loading = false;
+  }
 
-      this._settingsListeners.push(
-        settings.connect(`changed::${name}`, () => {
-          let key = keys[name];
-          switch (key.widget_type) {
-            case 'json_array': {
-              key.value = [];
-              try {
-                key.value = JSON.parse(settings.get_string(name));
-              } catch {
-                // fail silently
-              }
-              break;
-            }
-            case 'switch': {
-              key.value = settings.get_boolean(name);
-              break;
-            }
-            case 'dropdown': {
-              key.value = settings.get_int(name);
-              break;
-            }
-            case 'scale': {
-              key.value = settings.get_double(name);
-              break;
-            }
-            case 'color': {
-              key.value = settings.get_value(name).deepUnpack();
-              if (key.value.length != 4) {
-                key.value = [1, 1, 1, 0];
-              }
-              break;
-            }
-            case 'string': {
-              key.value = settings.get_string(name);
-              break;
-            }
-            case 'shortcut': {
-              key.value = settings.get_value(name).deepUnpack();
-              break;
-            }
-          }
-          if (callback) callback(name, key.value);
-        }),
-      );
+  // a new model resets the selection, which must not reach the settings
+  setModel(name, model) {
+    this._loading = true;
+    this._keys[name].object.set_model(model);
+    this.load(name);
+  }
+
+  connectSettings(settings, callback) {
+    this._settings = settings;
+    this._settingsListeners = Object.keys(this._keys).map((name) => {
+      this.load(name);
+      return settings.connect(`changed::${name}`, () => {
+        this.load(name);
+        if (callback) callback(name, this._keys[name].value);
+      });
     });
   }
 
@@ -239,9 +198,8 @@ export let PrefKeys = class {
         }
         case 'color': {
           signal_id = key.object.connect('color-set', (w) => {
-            let rgba = w.get_rgba();
-            let value = [rgba.red, rgba.green, rgba.blue, rgba.alpha];
-            self.setValue(name, value);
+            let { red, green, blue, alpha } = w.get_rgba();
+            self.setValue(name, [red, green, blue, alpha]);
           });
           break;
         }

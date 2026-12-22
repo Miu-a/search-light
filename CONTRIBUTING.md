@@ -55,7 +55,8 @@ A scenario is one step per line, `#` starts a comment:
 | `tap 100,700` / `scroll 100,700` | tap with a touchscreen, or scroll the mouse wheel, at the same kinds of targets |
 | `menus closed` / `menus open` | assert whether any top panel menu is open |
 | `lock` / `lock off` | switch the session to the lock screen mode and back, which disables and re-enables extensions |
-| `prefs` | open the preferences window, wait for it to load and close it |
+| `prefs` / `prefs <Alt>r <Alt>r` | open the preferences window, wait for it to load, press the given key combinations or click the given screen points in order, and close it; a name ending in `.png` saves a screenshot |
+| `setting preferred-monitor 1` / `setting preferred-monitor default` / `setting preferred-monitor changed` | assert the stored value of an extension GSettings key, that nothing is stored, or that anything is |
 | `launch smoke-background.desktop` / `quit org.gnome.Calculator.desktop` | start or quit an app by its desktop file id; `smoke/apps/` holds test apps |
 | `monitors 2` | turn the first N virtual monitors on, side by side, and the rest off; a scenario starts with more monitors when its first line is `# monitors: 2` |
 | `monitor-list 2` | wait up to 5 s for the next update of the monitor list the preferences show, then assert how many monitors it holds |
