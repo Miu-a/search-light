@@ -47,7 +47,7 @@
         <description>Show dock on selected monitor.</description>
     </key>
     <key type="as" name="shortcut-search">
-        <default><![CDATA[[]]]></default>
+        <default><![CDATA[['<Control><Super>space']]]></default>
         <summary>Shortcut</summary>
         <description>Keyboard shortcut for search</description>
     </key>

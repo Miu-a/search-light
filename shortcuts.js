@@ -48,7 +48,12 @@ export let ShortcutSettingWidget = class extends Gtk.Button {
       'accelerator',
       GObject.BindingFlags.DEFAULT,
     );
-    [this.shortcut] = this._settings.get_strv(this._key);
+    this._load();
+    this._settings.connect(`changed::${key}`, () => this._load());
+  }
+
+  _load() {
+    this.shortcut = this._settings.get_strv(this._key)[0] ?? '';
   }
 
   _onActivated(widget) {

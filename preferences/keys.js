@@ -47,7 +47,7 @@ export const SettingsKeys = () => {
       widget_type: 'shortcut',
     },
     'shortcut-search': {
-      default_value: [],
+      default_value: ['<Control><Super>space'],
       widget_type: 'shortcut',
     },
     'popup-at-cursor-monitor': {

@@ -44,3 +44,10 @@ visible true
 key Escape
 wait 1000
 visible false
+
+# a cleared shortcut opens nothing
+set shortcut-search @as []
+wait 500
+key <Control><Super>space
+wait 1000
+visible false

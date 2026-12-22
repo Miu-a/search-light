@@ -584,11 +584,9 @@ export default class SearchLightExt extends Extension {
     } catch {
       //
     }
-    if (shortcut == '') {
-      shortcut = '<Control><Super>Space';
+    if (shortcut != '') {
+      this.accel.listenFor(shortcut, this._toggle_search_light.bind(this));
     }
-
-    this.accel.listenFor(shortcut, this._toggle_search_light.bind(this));
   }
 
   _updateShortcut2() {
