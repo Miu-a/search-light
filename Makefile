@@ -74,6 +74,7 @@ check-metadata: lint-image
 SMOKE_IMAGE = localhost/search-light-smoke
 SCENARIO ?= $(basename $(notdir $(wildcard smoke/scenarios/*.txt)))
 SHOTS ?= 0
+JOBS ?= $(shell expr \( $$(nproc) + 3 \) / 4)
 
 smoke-image:
 	$(foreach g,$(GNOME),podman build -q -t $(SMOKE_IMAGE):$(g) \
@@ -82,13 +83,14 @@ smoke-image:
 
 smoke: smoke-image
 	mkdir -p smoke/out
-	set -e; for g in $(GNOME); do for s in $(SCENARIO); do \
-		echo "== GNOME $$g $$s"; \
-		podman run --rm --network=none --cap-drop=all --security-opt=no-new-privileges \
+	@printf '%s\n' $(foreach g,$(GNOME),$(addprefix $(g)/,$(SCENARIO))) | \
+	xargs -P $(JOBS) -I{} sh -c 'g=$${1%/*}; s=$${1#*/}; \
+		if log=$$(podman run --rm --network=none --cap-drop=all --security-opt=no-new-privileges \
 			-e SMOKE_SHOTS=$(SHOTS) \
 			--userns=keep-id:uid=1000,gid=1000 -v "$(CURDIR)":/src:ro,z -v "$(CURDIR)/smoke/out":/out:z \
-			$(SMOKE_IMAGE):$$g sh /src/smoke/run.sh $$s $$g; \
-	done; done
+			$(SMOKE_IMAGE):$$g sh /src/smoke/run.sh $$s $$g 2>&1); \
+		then echo "ok   GNOME $$g $$s"; \
+		else printf "== GNOME %s %s\n%s\n" "$$g" "$$s" "$$log"; exit 1; fi' _ {}
 
 xml-lint:
 	cd ui ; \

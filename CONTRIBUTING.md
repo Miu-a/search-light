@@ -34,6 +34,10 @@ Your user maps to the image's `tester` user (uid 1000), so the run works under a
 host uid.
 Each run writes `result.json` and `shell.log` to a new folder under `smoke/out/`.
 
+The runs go side by side, one for every four processor threads.
+`make smoke JOBS=1` runs them one after another. A run that passes prints one
+line, a run that fails prints its steps, and the rest still finish.
+
 The run fails when a step fails, when the shell crashes, when any line of the
 shell log points into the extension's files, warnings included, or when the log
 reports a shortcut the extension failed to grab or release.
