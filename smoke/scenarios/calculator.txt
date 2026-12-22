@@ -1,0 +1,59 @@
+# A typed expression shows its result above the search results, Return or a
+# click copies it and closes the popup, and any other text shows no result.
+state ACTIVE
+overview hide
+
+key <Control><Super>space
+wait 1000
+type calc
+wait 200
+answer none
+key Escape
+wait 1000
+
+key <Control><Super>space
+wait 1000
+type 12+2
+wait 200
+answer 14
+screenshot 01-answer.png
+key Return
+wait 1000
+visible false
+clipboard 14
+
+key <Control><Super>space
+wait 1000
+answer none
+type 2+3*(4-1)^2/2
+wait 200
+answer 15.5
+type +
+wait 200
+answer none
+key Escape
+wait 1000
+
+key <Control><Super>space
+wait 1000
+type 200+10%
+wait 200
+answer 220
+click calculator-row
+wait 1000
+visible false
+clipboard 220
+
+key <Control><Super>space
+wait 1000
+type 0.1+0,2
+wait 200
+answer 0.3
+key Escape
+wait 1000
+
+key <Control><Super>space
+wait 1000
+type 1/0
+wait 200
+answer none

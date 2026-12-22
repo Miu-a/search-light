@@ -28,6 +28,7 @@ import St from 'gi://St';
 
 import { Timer } from './timer.js';
 import { Style } from './style.js';
+import { CalculatorRow } from './calculator.js';
 
 import { TintEffect } from './effects/tint_effect.js';
 import { MonochromeEffect } from './effects/monochrome_effect.js';
@@ -124,6 +125,10 @@ export default class SearchLightExt extends Extension {
       track_hover: true,
       can_focus: true,
     });
+
+    this._calculator = new CalculatorRow();
+    this._calculator.connect('clicked', () => this._copyResult());
+    this.container.add_child(this._calculator);
 
     this._clickCatcher = new St.Widget({ reactive: true, visible: false });
     this._clickCatcher.add_constraint(
@@ -294,7 +299,13 @@ export default class SearchLightExt extends Extension {
     this.mainContainer.destroy();
     this.mainContainer = null;
     this.container = null;
+    this._calculator = null;
     this.windowEffect = null;
+  }
+
+  _copyResult() {
+    this._calculator.copy();
+    this._hideAtOnce();
   }
 
   _createIndicator() {
@@ -671,6 +682,10 @@ export default class SearchLightExt extends Extension {
         this._searchResults.activateDefault;
     }
     this._searchResults.activateDefault = () => {
+      if (this._calculator.visible) {
+        this._copyResult();
+        return;
+      }
       // hide window immediately when activated
       this._hideAtOnce();
       this._searchResults._activateDefault();
@@ -679,7 +694,7 @@ export default class SearchLightExt extends Extension {
     if (this._entry.get_parent()) {
       this._entry.get_parent().remove_child(this._entry);
     }
-    this.container.add_child(this._entry);
+    this.container.insert_child_below(this._entry, this._calculator);
     if (this._search.get_parent()) {
       this._search.get_parent().remove_child(this._search);
     }
@@ -694,6 +709,9 @@ export default class SearchLightExt extends Extension {
       () => {
         this.container.set_size(this.width, this.height);
         this.mainContainer.set_size(this.width, this.height);
+        this._calculator.update(this._search._text.text);
+        // Return belongs to the first row
+        this._searchResults.highlightDefault(!this._calculator.visible);
         this._search.show();
       },
     );
@@ -702,6 +720,7 @@ export default class SearchLightExt extends Extension {
   }
 
   _release_ui() {
+    this._calculator.hide();
     if (this._entry) {
       if (this._entry.get_parent()) {
         this._entry.get_parent().remove_child(this._entry);
@@ -782,6 +801,7 @@ export default class SearchLightExt extends Extension {
       let r = Math.round(this.border_radius);
       if (r > 0) {
         let st = `StBoxLayout.search-section-content { border-radius: ${r}px !important; }`;
+        st = '.calculator-row,\n' + st;
         st = '#searchLightBox,\n' + st;
         st = '#searchLight,\n' + st;
         styles.push(st);

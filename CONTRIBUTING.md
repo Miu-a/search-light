@@ -50,7 +50,7 @@ A scenario is one step per line, `#` starts a comment:
 | `overview hide` / `overview show` | toggle the overview and wait for it |
 | `key <Control><Super>space` | press and release a key combination; several, separated by spaces, go back to back |
 | `hold <Control><Super>space 1500` | hold a key combination with key repeat on, fail unless it fires once |
-| `click panel-icon` / `click search-entry` / `click 100,700` | click the panel icon, the search entry or a screen point; `result-icon` targets the first draggable search result |
+| `click panel-icon` / `click search-entry` / `click 100,700` | click the panel icon, the search entry or a screen point; `result-icon` targets the first draggable search result, `calculator-row` the result of an expression |
 | `zone 100,700` / `zone empty` / `zone click` / `zone drop` | put a black 100×100 target among the windows at a point, then assert what last reached it: nothing, a click or a drop |
 | `tap 100,700` / `scroll 100,700` | tap with a touchscreen, or scroll the mouse wheel, at the same kinds of targets |
 | `menus closed` / `menus open` | assert whether any top panel menu is open |
@@ -74,6 +74,8 @@ A scenario is one step per line, `#` starts a comment:
 | `wait 1000` | wait in milliseconds |
 | `visible true` / `visible false` | assert the popup state |
 | `results Calculator` | wait up to 5 s for a search result with this text |
+| `answer 14` / `answer none` | assert the result in the calculator row, or that the row is hidden |
+| `clipboard 14` | assert the text in the clipboard |
 | `set window-effect 1` | write a GSettings key of the extension |
 | `extension disable` / `extension enable` | toggle the extension |
 | `screenshot 01-search.png` | save a screenshot, only with `SHOTS=1` |

@@ -71,6 +71,29 @@
   background: rgba(100,100,100,0.20) !important;
 }
 
+#searchLightBox .calculator-row {
+  margin: 0 28px 12px;
+  padding: 12px 20px;
+  background-color: rgba(128,128,128,0.35);
+}
+
+#searchLightBox .calculator-row:hover {
+  background-color: rgba(128,128,128,0.5);
+}
+
+#searchLightBox .calculator-expression {
+  font-size: 11pt;
+}
+
+#searchLightBox .calculator-answer {
+  font-size: 20pt;
+  font-weight: bold;
+}
+
+#searchLightBox .calculator-copy {
+  icon-size: 16px;
+}
+
 #searchLight #searchResultsContent {
   padding-left: 12px;
   padding-right: 12px;

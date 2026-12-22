@@ -187,6 +187,10 @@ export default class SmokeDriver extends Extension {
           return this._expectVisible(arg === 'true');
         case 'results':
           return await this._expectResult(arg);
+        case 'answer':
+          return this._expectAnswer(arg);
+        case 'clipboard':
+          return await this._expectClipboard(arg);
         case 'set':
           return this._set(args[0], args.slice(1).join(' '));
         case 'setting':
@@ -300,6 +304,7 @@ export default class SmokeDriver extends Extension {
     const actors = {
       'panel-icon': sl?._indicator,
       'search-entry': sl?._entry,
+      'calculator-row': sl?._calculator,
       'result-icon': sl?._searchResults && draggable(sl._searchResults),
     };
     if (target in actors) {
@@ -589,6 +594,28 @@ export default class SmokeDriver extends Extension {
       await sleep(100);
     }
     throw new Error(`no result "${text}" in [${found.join(', ')}]`);
+  }
+
+  _expectAnswer(expected) {
+    const row = Main.overview.searchLight._calculator;
+    const answer = row.visible ? row._answer.text.replace('= ', '') : 'none';
+    if (answer !== expected) {
+      throw new Error(`the answer is ${answer}, expected ${expected}`);
+    }
+    return answer;
+  }
+
+  async _expectClipboard(expected) {
+    const text = await new Promise((resolve) => {
+      St.Clipboard.get_default().get_text(
+        St.ClipboardType.CLIPBOARD,
+        (_, content) => resolve(content),
+      );
+    });
+    if (text !== expected) {
+      throw new Error(`the clipboard holds ${text}, expected ${expected}`);
+    }
+    return text;
   }
 
   _set(key, value) {
