@@ -1,0 +1,68 @@
+# The text color, the window effects and the fade of the popup follow their
+# settings.
+state ACTIVE
+overview hide
+# nothing colored shows through the rounded corners
+gset org.gnome.desktop.background picture-uri 'file:///usr/share/backgrounds/smoke-light.png'
+set background-color (0.,0.,0.,1.)
+key <Control><Super>space
+wait 1000
+visible true
+content grey
+
+# Tint adds a color, Monochrome with white takes every color away
+set window-effect 1
+wait 500
+content colored
+set window-effect 0
+wait 500
+content grey
+key Escape
+wait 1000
+
+# in the same blue, the orange in the icon survives Tint but not Monochrome
+key <Control><Super>space
+wait 1000
+type calc
+results Calculator
+wait 500
+content warm
+set window-effect 1
+wait 500
+content warm
+set window-effect 2
+wait 500
+content colored
+content cold
+set window-effect 0
+key Escape
+wait 1000
+visible false
+
+set text-color (1.,0.,0.,1.)
+key <Control><Super>space
+wait 1000
+content colored
+set window-effect-color (1.,1.,1.,1.)
+set window-effect 2
+wait 500
+content grey
+key Escape
+wait 1000
+
+animations on
+set animation-speed 900.0
+key <Control><Super>space
+fade 900
+wait 1000
+key Escape
+fade 900
+wait 1000
+visible false
+set use-animations false
+key <Control><Super>space
+fade none
+visible true
+key Escape
+fade none
+visible false

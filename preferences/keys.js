@@ -103,7 +103,7 @@ export const SettingsKeys = () => {
       themed: true,
     },
     'window-effect-color': {
-      default_value: [1, 1, 1, 1],
+      default_value: [0.2, 0.5, 0.9, 0.3],
       widget_type: 'color',
       themed: true,
     },

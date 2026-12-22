@@ -108,7 +108,7 @@ export const MonochromeEffect = GObject.registerClass(
     }
 
     update_enabled() {
-      this.set_enabled(this.blend > 0 && this._static);
+      this.set_enabled(this._static);
     }
 
     vfunc_paint_target(paint_node = null, paint_context = null) {

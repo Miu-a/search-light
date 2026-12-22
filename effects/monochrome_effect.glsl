@@ -16,7 +16,7 @@ vec3 greyscale(vec3 color) {
 void main() {
     vec4 c = texture2D(tex, cogl_tex_coord_in[0].st);
     vec3 pix_color = greyscale(c.rgb);
-    vec3 color = vec3(red * c.a, green * c.a, blue * c.a);
+    vec3 color = vec3(red, green, blue);
 
-    cogl_color_out = vec4(mix(pix_color, color, blend), c.a);
+    cogl_color_out = vec4(pix_color * mix(vec3(1.0), color, blend), c.a);
 }
